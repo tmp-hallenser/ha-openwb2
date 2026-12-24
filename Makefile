@@ -32,7 +32,7 @@ help: ## List everything
 
 setup: ## Create the test environment (needs uv)
 	uv venv --python 3.14 .venv
-	uv pip install --python $(PYTHON) -r requirements_test.txt
+	scripts/install_test_requirements.sh $(PYTHON) uv pip install --python $(PYTHON)
 
 check: lint types test ## Style, types and all tests, as in GitHub Actions
 

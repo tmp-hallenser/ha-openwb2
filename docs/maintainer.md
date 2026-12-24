@@ -48,7 +48,12 @@ change the rule too, or every pull request waits forever.
   follow current Home Assistant and its Marketplace.
 - `requirements_test.txt` must stay consistent:
   `pytest-homeassistant-custom-component` decides the versions of Home
-  Assistant, pytest, coverage and paho-mqtt.
+  Assistant, pytest, coverage and paho-mqtt. If Dependabot raises Home Assistant or
+  paho-mqtt without it, the installation fails: close that pull request and wait for
+  the matching version.
+- All other packages follow the list of versions that Home Assistant ships. This is
+  what `scripts/install_test_requirements.sh` is for; `pip install -r` alone can
+  install packages that are too new, and then all tests fail.
 
 ## The weekly check of the topics
 

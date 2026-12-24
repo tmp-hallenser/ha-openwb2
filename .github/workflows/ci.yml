@@ -48,7 +48,7 @@ jobs:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: requirements_test.txt
-      - run: pip install -r requirements_test.txt
+      - run: scripts/install_test_requirements.sh python pip install
       - run: mypy
 
   tests:
@@ -66,7 +66,7 @@ jobs:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: requirements_test.txt
-      - run: pip install -r requirements_test.txt
+      - run: scripts/install_test_requirements.sh python pip install
       - run: pytest -n 4 --cov --cov-report=term --cov-report=json
       - name: Check the coverage of each module
         run: python scripts/check_coverage.py
