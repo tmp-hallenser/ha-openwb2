@@ -8,8 +8,9 @@ your network, without a cloud and without openWB's simpleAPI.
 > endorsed by openWB. It changes settings of a device that switches high currents. Read the
 > [disclaimer](#disclaimer) first.
 
-> **Before the first release.** There is nothing to install from GitHub yet; the
-> steps for that below work from the first release on. See also
+> **This is an alpha version.** Most controls were tested only with a simulated openWB, not with a
+> real one. After you change something, check in openWB that it is right, and please
+> [report](https://github.com/tmp-hallenser/ha-openwb2/issues) what does not work. See
 > [what has been tested](#what-has-been-tested).
 
 ## Getting started

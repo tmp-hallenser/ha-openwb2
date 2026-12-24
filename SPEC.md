@@ -17,7 +17,7 @@ openWB's native MQTT topics. No simpleAPI, no HTTP.
 | Licence | MIT, copyright tmp-hallenser; adapted Home Assistant guideline files stay Apache 2.0 |
 | Languages | English and German from the first release; code and docs in English |
 | Home Assistant | 2026.10 or newer |
-| Version | `<openWB major>.<openWB minor>.<ours>`, first release 2.4.0 |
+| Version | `<openWB major>.<openWB minor>.<ours>`, first release 2.4.0, after test versions such as 2.4.0-alpha.1 |
 
 **Not in scope:** openWB 1.x, changing openWB's installation settings (devices,
 load management structure, users), OCPP, smart home (legacy), migration from
@@ -728,7 +728,7 @@ changing anything on the openWB; how to confirm that setup worked.
 | M3 | All sensors, translations, diagnostics | Values match a real openWB 2.4, read-only |
 | M4 | Controls, charge template, plan, maximum grid power | Each control confirmed on a real openWB, with backup and restore |
 | M5 | README, LLM guide, icon | Someone new can set it up with the guide alone |
-| M6 | Beta, then 2.4.0 | Two weeks of daily use without errors |
+| M6 | Alpha and beta, then 2.4.0 | Two weeks of daily use without errors |
 
 Live tests write to the wallbox only after the owner agrees for that test.
 

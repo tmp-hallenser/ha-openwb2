@@ -3,10 +3,12 @@
 Versions are `<openWB major>.<openWB minor>.<ours>`: 2.4.x is made for openWB
 software 2.4.
 
-## Unreleased (2.4.0)
+## 2.4.0-alpha.1 (2026-12-24)
+
+The first version, for trying it out. Most controls were tested only with a simulated openWB;
+see *What has been tested* in the [README](README.md#what-has-been-tested).
 
 - The integration is called "openWB2". It is unofficial.
-- Project base: licence, guidelines, an empty integration and automatic checks.
 - Connection to openWB's own MQTT broker, encrypted and tied to the certificate
   seen during setup, or to the user's own broker with another topic prefix.
 - An openWB whose host name begins with "openwb" is found by itself. If it gets another IP address,
@@ -16,7 +18,7 @@ software 2.4.
   vehicles. They change their name and disappear without a restart.
 - You choose which of them appear in Home Assistant, during setup and later under *Configure*.
   A device can also be deleted on its page. It does not come back by itself, and nothing changes
-  in openWB. Existing installations keep all their devices.
+  in openWB.
 - A new element in openWB is offered under "Discovered" instead of being added at once.
 - Setup asks whether openWB should look for updates once a day.
 - Sensors and binary sensors for all of them: power, energy, state of charge,
@@ -50,5 +52,3 @@ software 2.4.
 - A README for users with a short start, troubleshooting, a disclaimer and what has been tested,
   checked against the code, and a setup guide for an AI assistant in
   `docs/llm-setup.md`.
-- The options work without a warning in Home Assistant 2026.11, and the notice about a new
-  openWB version names the Marketplace.

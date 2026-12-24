@@ -67,12 +67,15 @@ switched on again, and started by hand, under *Actions*.
 ## Releasing a version
 
 1. The version is `<openWB major>.<openWB minor>.<ours>`. Set it in
-   `custom_components/openwb2/manifest.json`; between releases it ends with `-dev`.
+   `custom_components/openwb2/manifest.json`; between releases it ends with `-dev`. Test versions are called
+   `2.4.0-alpha.1` or `2.4.0-beta.1`.
 2. In `CHANGELOG.md`, replace "Unreleased" by the version and the date.
-3. Check that *What has been tested* in the README is true. For the first release, also remove its
-   notice "Before the first release".
+3. Check that *What has been tested* in the README is true. For a version that is
+   neither alpha nor beta, also remove its notice "This is an alpha version".
 4. Run `make check` and `make test-broker`, merge, and wait for all checks on GitHub.
 5. On GitHub, create a release with the tag `v<version>` on `main` and the text of the changelog.
+   As long as there are only alphas and betas, do not mark them as *pre-release*: the
+   Marketplace would pass over them and install the current state of `main` instead.
 6. Install it from the Marketplace once, as a user would.
 7. Set the next version with `-dev`.
 
