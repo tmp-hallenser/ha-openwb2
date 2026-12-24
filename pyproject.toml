@@ -1,0 +1,86 @@
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+  "A",     # builtins
+  "ANN",   # annotations
+  "ASYNC", # blocking calls in async code
+  "B",     # bugbear
+  "BLE",   # blind except
+  "C4",    # comprehensions
+  "D",     # docstrings
+  "DTZ",   # datetimes without a time zone
+  "E",
+  "F",
+  "FURB",
+  "G",     # logging format
+  "I",     # import order
+  "INP",   # missing __init__.py
+  "LOG",
+  "N",     # naming
+  "PERF",
+  "PGH",
+  "PIE",
+  "PL",
+  "PT",    # pytest style
+  "RET",
+  "RUF",
+  "S",     # security
+  "SIM",
+  "T20",   # print
+  "TRY",
+  "UP",
+  "W",
+]
+ignore = [
+  "D203",    # conflicts with D211
+  "D213",    # conflicts with D212
+  "E501",    # line length is left to the formatter
+  "PLR0911", # complexity counts, as in Home Assistant
+  "PLR0912",
+  "PLR0913",
+  "PLR0915",
+  "PLR2004", # magic values: ranges are clearer in place
+  "TRY003",  # long exception messages
+]
+
+[tool.ruff.lint.per-file-ignores]
+"custom_components/openwb2/__init__.py" = ["INP001"] # custom_components is no package
+"scripts/*" = ["INP001", "T201"] # stand-alone scripts that print
+"dev/__main__.py" = ["T201"] # a command line tool
+"tests/*" = ["S101"] # assert
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "tests"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+enable_error_code = ["deprecated", "ignore-without-code", "redundant-self", "truthy-iterable"]
+explicit_package_bases = true
+files = ["custom_components", "dev", "scripts", "tests"]
+
+[[tool.mypy.overrides]]
+# Has type hints, but does not say so with a py.typed file.
+module = "pytest_homeassistant_custom_component.*"
+follow_untyped_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["custom_components/openwb2"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:"]

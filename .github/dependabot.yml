@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      # pytest-homeassistant-custom-component pins Home Assistant and paho-mqtt,
+      # so these can only be raised together.
+      home-assistant:
+        patterns:
+          - homeassistant
+          - paho-mqtt
+          - pytest-homeassistant-custom-component
+      tools:
+        patterns: ["*"]
+        exclude-patterns:
+          - homeassistant
+          - paho-mqtt
+          - pytest-homeassistant-custom-component

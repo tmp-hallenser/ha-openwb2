@@ -1,0 +1,196 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "consumption_limited": {
+        "default": "mdi:transmission-tower",
+        "state": {
+          "on": "mdi:transmission-tower-off"
+        }
+      },
+      "digital_input": {
+        "default": "mdi:import"
+      },
+      "digital_output": {
+        "default": "mdi:export"
+      }
+    },
+    "button": {
+      "update_soc": {
+        "default": "mdi:battery-sync"
+      },
+      "search_updates": {
+        "default": "mdi:cloud-search"
+      }
+    },
+    "datetime": {
+      "plan_departure": {
+        "default": "mdi:car-clock"
+      }
+    },
+    "lock": {
+      "lock": {
+        "default": "mdi:lock",
+        "state": {
+          "locked": "mdi:lock",
+          "unlocked": "mdi:lock-open-variant"
+        }
+      }
+    },
+    "number": {
+      "battery_max_soc": {
+        "default": "mdi:battery-high"
+      },
+      "battery_min_soc": {
+        "default": "mdi:battery-low"
+      },
+      "eco_limit_soc": {
+        "default": "mdi:battery-lock"
+      },
+      "eco_max_price": {
+        "default": "mdi:cash"
+      },
+      "instant_limit_soc": {
+        "default": "mdi:battery-lock"
+      },
+      "plan_surplus_soc": {
+        "default": "mdi:battery-plus"
+      },
+      "plan_target_soc": {
+        "default": "mdi:battery-check"
+      },
+      "pv_limit_soc": {
+        "default": "mdi:battery-lock"
+      },
+      "pv_min_soc": {
+        "default": "mdi:battery-low"
+      }
+    },
+    "select": {
+      "battery_mode": {
+        "default": "mdi:home-battery"
+      },
+      "charge_mode": {
+        "default": "mdi:ev-station",
+        "state": {
+          "instant_charging": "mdi:lightning-bolt",
+          "pv_charging": "mdi:solar-power",
+          "eco_charging": "mdi:leaf",
+          "scheduled_charging": "mdi:flag-checkered",
+          "stop": "mdi:stop"
+        }
+      },
+      "charge_template": {
+        "default": "mdi:file-document-edit-outline"
+      },
+      "eco_limit": {
+        "default": "mdi:speedometer"
+      },
+      "eco_phases": {
+        "default": "mdi:sine-wave"
+      },
+      "instant_limit": {
+        "default": "mdi:speedometer"
+      },
+      "instant_phases": {
+        "default": "mdi:sine-wave"
+      },
+      "plan_limit": {
+        "default": "mdi:target"
+      },
+      "plan_phases": {
+        "default": "mdi:sine-wave"
+      },
+      "plan_phases_pv": {
+        "default": "mdi:sine-wave"
+      },
+      "pv_limit": {
+        "default": "mdi:speedometer"
+      },
+      "pv_min_soc_phases": {
+        "default": "mdi:sine-wave"
+      },
+      "pv_phases": {
+        "default": "mdi:sine-wave"
+      },
+      "vehicle": {
+        "default": "mdi:car"
+      }
+    },
+    "sensor": {
+      "active_mode": {
+        "default": "mdi:ev-station",
+        "state": {
+          "instant_charging": "mdi:lightning-bolt",
+          "pv_charging": "mdi:solar-power",
+          "eco_charging": "mdi:leaf",
+          "scheduled_charging": "mdi:flag-checkered",
+          "time_charging": "mdi:clock-outline",
+          "bidi_charging": "mdi:swap-horizontal",
+          "stop": "mdi:stop"
+        }
+      },
+      "analog_input": {
+        "default": "mdi:sine-wave"
+      },
+      "analog_output": {
+        "default": "mdi:sine-wave"
+      },
+      "charged_since_plugged": {
+        "default": "mdi:ev-plug-type2"
+      },
+      "home_consumption": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "home_consumption_today": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "phases_in_use": {
+        "default": "mdi:numeric"
+      },
+      "produced_month": {
+        "default": "mdi:solar-power"
+      },
+      "produced_today": {
+        "default": "mdi:solar-power"
+      },
+      "produced_total": {
+        "default": "mdi:solar-power"
+      },
+      "produced_year": {
+        "default": "mdi:solar-power"
+      },
+      "pv_power_total": {
+        "default": "mdi:solar-power"
+      },
+      "pv_today": {
+        "default": "mdi:solar-power"
+      },
+      "pv_total": {
+        "default": "mdi:solar-power"
+      },
+      "range": {
+        "default": "mdi:map-marker-distance"
+      },
+      "range_charged": {
+        "default": "mdi:map-marker-plus"
+      },
+      "rfid": {
+        "default": "mdi:card-account-details-outline"
+      },
+      "status": {
+        "default": "mdi:information-outline"
+      }
+    },
+    "switch": {
+      "time_charging": {
+        "default": "mdi:clock-outline"
+      },
+      "plan_active": {
+        "default": "mdi:flag-checkered"
+      },
+      "search_updates": {
+        "default": "mdi:update"
+      }
+    }
+  }
+}

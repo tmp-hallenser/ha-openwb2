@@ -1,0 +1,10 @@
+# Everything needed to run the checks, on Python 3.14.
+# pytest-homeassistant-custom-component pins the matching Home Assistant,
+# pytest, coverage and paho-mqtt; raise those versions together with it.
+aiomqtt==2.5.1
+homeassistant==2026.10.4
+mypy==2.5.0
+paho-mqtt==2.1.0
+pre-commit==4.7.0
+pytest-homeassistant-custom-component==0.13.375
+ruff==0.17.6

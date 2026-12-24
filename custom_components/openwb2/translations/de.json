@@ -1,0 +1,769 @@
+{
+  "title": "openWB2",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Mit openWB verbinden",
+        "description": "Gib die Adresse deiner openWB ein. Wenn du einen eigenen MQTT-Broker mit einer Brücke von der openWB nutzt, gib stattdessen dessen Adresse ein.",
+        "data": {
+          "host": "Adresse"
+        },
+        "data_description": {
+          "host": "Hostname oder IP-Adresse, ohne http:// und ohne Port."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweiterte Optionen",
+            "description": "Hier muss normalerweise nichts geändert werden.",
+            "data": {
+              "port": "Port",
+              "encryption": "Verschlüsselung",
+              "username": "Benutzername",
+              "password": "Passwort",
+              "prefix": "Topic-Präfix"
+            },
+            "data_description": {
+              "port": "Leer lassen für den üblichen Port: 8883 mit Verschlüsselung, 1883 ohne.",
+              "encryption": "Automatisch versucht zuerst die verschlüsselte Verbindung und fragt nach, bevor eine unverschlüsselte genutzt wird.",
+              "username": "Nur nötig, wenn die openWB oder dein Broker eine Anmeldung verlangt.",
+              "password": "Passwort dieses Benutzers.",
+              "prefix": "Erster Teil aller Topics. Nur ändern, wenn deine Brücke die Topics auf ein anderes Präfix abbildet."
+            }
+          }
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Ändere, wie diese openWB erreicht wird. Es muss dieselbe openWB sein.",
+        "data": {
+          "host": "Adresse"
+        },
+        "data_description": {
+          "host": "Hostname oder IP-Adresse, ohne http:// und ohne Port."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweiterte Optionen",
+            "description": "Hier muss normalerweise nichts geändert werden.",
+            "data": {
+              "port": "Port",
+              "encryption": "Verschlüsselung",
+              "username": "Benutzername",
+              "password": "Passwort",
+              "prefix": "Topic-Präfix"
+            },
+            "data_description": {
+              "port": "Leer lassen für den üblichen Port: 8883 mit Verschlüsselung, 1883 ohne.",
+              "encryption": "Automatisch versucht zuerst die verschlüsselte Verbindung und fragt nach, bevor eine unverschlüsselte genutzt wird.",
+              "username": "Nur nötig, wenn die openWB oder dein Broker eine Anmeldung verlangt.",
+              "password": "Passwort dieses Benutzers. Leer lassen, um das gespeicherte zu behalten.",
+              "prefix": "Erster Teil aller Topics. Nur ändern, wenn deine Brücke die Topics auf ein anderes Präfix abbildet."
+            }
+          }
+        }
+      },
+      "credentials": {
+        "title": "Bei openWB anmelden",
+        "description": "Die openWB unter {host} verlangt eine Anmeldung. Empfohlen ist ein eigener openWB-Benutzer für Home Assistant.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "username": "Name des Benutzers in der Benutzerverwaltung der openWB oder auf deinem eigenen Broker.",
+          "password": "Passwort dieses Benutzers."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut bei openWB anmelden",
+        "description": "Die openWB unter {host} verlangt eine Anmeldung oder nimmt die gespeicherte nicht mehr an.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "username": "Name des Benutzers in der Benutzerverwaltung der openWB oder auf deinem eigenen Broker.",
+          "password": "Passwort dieses Benutzers."
+        }
+      },
+      "unencrypted": {
+        "title": "Keine verschlüsselte Verbindung",
+        "description": "Nur die Verbindung ohne Verschlüsselung antwortet. Alles, was darüber gesendet wird, auch ein Passwort, können andere in deinem Netzwerk mitlesen.\n\nBisher wurde nichts Geheimes gesendet.",
+        "menu_options": {
+          "use_unencrypted": "Ohne Verschlüsselung verbinden",
+          "user": "Zurück zu den Einstellungen",
+          "reconfigure": "Zurück zu den Einstellungen"
+        }
+      },
+      "certificate_changed": {
+        "title": "Das Zertifikat hat sich geändert",
+        "description": "Die openWB weist sich mit einem anderen Zertifikat aus als bisher. Das ist normal nach einer Neuinstallation der openWB oder nach dem Wechsel zu einem anderen Broker. Andernfalls gibt sich vielleicht ein anderes Gerät als deine openWB aus.\n\nGespeichertes Zertifikat (SHA-256):\n`{stored}`\n\nJetziges Zertifikat (SHA-256):\n`{seen}`\n\nEs wurde kein Passwort gesendet. Fahre nur fort, wenn du diese Änderung erwartet hast."
+      },
+      "missing_elements": {
+        "title": "Einige Geräte senden nichts",
+        "description": "Die openWB kennt diese Geräte, aber es kommen keine Daten von ihnen an: {elements}.\n\nMeist hat der openWB-Benutzer keinen Zugriff darauf, oder eine Brücke leitet ihre Topics nicht weiter. Du kannst das jetzt ändern und erneut prüfen. Ausgelassene Geräte werden unter Entdeckt angeboten, sobald ihre Daten ankommen.",
+        "menu_options": {
+          "check_again": "Erneut prüfen",
+          "accept_missing": "Ohne sie fortfahren"
+        }
+      },
+      "devices": {
+        "title": "Geräte auswählen",
+        "description": "Die openWB wurde gefunden. Entferne das Häkchen bei allem, was du in Home Assistant nicht sehen willst. Das lässt sich später über **Konfigurieren** ändern.\n\nIn der openWB ändert sich dadurch nichts. Das Gerät der openWB selbst ist immer da.",
+        "data": {
+          "devices": "Geräte",
+          "search_updates": "Einmal am Tag nach Updates suchen"
+        },
+        "data_description": {
+          "devices": "Zu jedem Gerät gehören seine Entitäten.",
+          "search_updates": "Die openWB sucht dann nach einer neueren Version. Ohne dich wird nichts installiert. Später lässt sich das mit einem Schalter am Gerät der openWB ändern."
+        }
+      },
+      "confirm_device": {
+        "title": "Neues Gerät in der openWB",
+        "description": "**{name}** ist neu in {openwb} ({host}). Soll es in Home Assistant hinzugefügt werden?\n\nIn der openWB ändert sich dadurch nichts. Wenn du es nicht möchtest, ignoriere es."
+      },
+      "discovery_confirm": {
+        "title": "openWB gefunden",
+        "description": "Unter **{host}** wurde eine openWB gefunden. Möchtest du sie einrichten?\n\nBisher wurde sie nur gefragt, ob sie eine openWB ist. Ist eine Anmeldung nötig, wirst du als Nächstes danach gefragt."
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Verbindung. Prüfe die Adresse, den Port und die Art der Verschlüsselung.",
+      "invalid_auth": "Der Benutzername oder das Passwort ist falsch.",
+      "invalid_prefix": "Das Topic-Präfix darf nicht leer sein und weder + noch # enthalten.",
+      "missing_topics": "Diese Topics kommen nicht an: {topics}. Prüfe die Rechte des Benutzers oder die Topics, die deine Brücke weiterleitet.",
+      "no_identity": "Die openWB meldet weder eine Seriennummer noch eine MAC-Adresse. Ohne eine davon ist sie nicht zuverlässig wiederzuerkennen.",
+      "not_openwb": "Die Verbindung funktioniert, aber es kommen keine Daten einer openWB an. Prüfe die Adresse und das Topic-Präfix.",
+      "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
+      "unsupported_version": "Auf dieser openWB läuft Version {version}. Benötigt wird mindestens Version {minimum}."
+    },
+    "abort": {
+      "already_configured": "Diese openWB ist bereits eingerichtet.",
+      "already_in_progress": "Diese openWB wird gerade schon eingerichtet.",
+      "other_openwb": "Das ist eine andere openWB als die eingerichtete. Füge sie stattdessen neu hinzu.",
+      "reauth_successful": "Die neue Anmeldung funktioniert.",
+      "reconfigure_successful": "Die neue Verbindung funktioniert.",
+      "device_added": "Das Gerät wurde hinzugefügt.",
+      "device_gone": "Dieses Gerät lässt sich nicht mehr hinzufügen. Es wurde in der openWB gelöscht, oder du hast schon darüber entschieden.",
+      "not_openwb": "Unter dieser Adresse antwortet keine unterstützte openWB."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Geräte auswählen",
+        "description": "Setze ein Häkchen bei allem, was du in Home Assistant sehen willst. Was du abwählst, wird mit seinen Entitäten aus Home Assistant entfernt. Wählst du es später wieder aus, sind Namen und Einstellungen wieder da.\n\nIn der openWB ändert sich dadurch nichts. Das Gerät der openWB selbst ist immer da.",
+        "data": {
+          "devices": "Geräte"
+        },
+        "data_description": {
+          "devices": "Worüber du noch nicht entschieden hast, hat kein Häkchen. Es wird auch unter Entdeckt angeboten."
+        }
+      },
+      "current_limit": {
+        "title": "Stromgrenze",
+        "description": "Die openWB übermittelt nicht, wie viel Strom eine Wallbox liefern kann. Wähle die Ladepunkte aus, die bis zu 32 A (22 kW bei drei Phasen) nutzen dürfen. Alle anderen sind in Home Assistant auf 16 A (11 kW) begrenzt.\n\nDas ändert nur, was sich in Home Assistant einstellen lässt. Die in der openWB eingestellten Grenzen gelten weiterhin.",
+        "data": {
+          "chargepoints_32a": "Ladepunkte mit bis zu 32 A"
+        },
+        "data_description": {
+          "chargepoints_32a": "Wähle nur Wallboxen, die für 32 A gebaut und angeschlossen sind."
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "Von dieser openWB sind noch keine Geräte bekannt. Versuche es erneut, wenn sie verbunden ist."
+    }
+  },
+  "device": {
+    "chargepoint": {
+      "name": "Ladepunkt {id}"
+    },
+    "counter": {
+      "name": "Zähler {id}"
+    },
+    "battery": {
+      "name": "Speicher {id}"
+    },
+    "inverter": {
+      "name": "Wechselrichter {id}"
+    },
+    "consumer": {
+      "name": "Verbraucher {id}"
+    },
+    "vehicle": {
+      "name": "Fahrzeug {id}"
+    },
+    "io": {
+      "name": "Ein-/Ausgangsgerät {id}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Lädt"
+      },
+      "consumption_limited": {
+        "name": "Verbrauch begrenzt"
+      },
+      "digital_input": {
+        "name": "Digitaleingang {pin}"
+      },
+      "digital_output": {
+        "name": "Digitalausgang {pin}"
+      },
+      "plugged_in": {
+        "name": "Angesteckt"
+      },
+      "problem": {
+        "name": "Problem",
+        "state_attributes": {
+          "message": {
+            "name": "Meldung"
+          }
+        }
+      }
+    },
+    "button": {
+      "update_soc": {
+        "name": "Ladestand abfragen"
+      },
+      "search_updates": {
+        "name": "Jetzt nach Updates suchen"
+      }
+    },
+    "datetime": {
+      "plan_departure": {
+        "name": "Zielladen Abfahrt",
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Ladesperre"
+      }
+    },
+    "number": {
+      "battery_max_soc": {
+        "name": "Maximaler Ladestand Speicher"
+      },
+      "battery_min_soc": {
+        "name": "Minimaler Ladestand Speicher"
+      },
+      "eco_current": {
+        "name": "Eco-Laden Strom"
+      },
+      "eco_limit_energy": {
+        "name": "Eco-Laden Limit Energie"
+      },
+      "eco_limit_soc": {
+        "name": "Eco-Laden Limit Ladestand"
+      },
+      "eco_max_price": {
+        "name": "Eco-Laden Preisgrenze"
+      },
+      "instant_current": {
+        "name": "Sofortladen Strom"
+      },
+      "instant_limit_energy": {
+        "name": "Sofortladen Limit Energie"
+      },
+      "instant_limit_soc": {
+        "name": "Sofortladen Limit Ladestand"
+      },
+      "manual_soc": {
+        "name": "Manueller Ladestand"
+      },
+      "max_total_power": {
+        "name": "Maximale Netzleistung"
+      },
+      "plan_current": {
+        "name": "Zielladen Strom",
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "plan_energy": {
+        "name": "Zielladen Energie",
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "plan_surplus_soc": {
+        "name": "Zielladen Ladestand mit Überschuss",
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "plan_target_soc": {
+        "name": "Zielladen Ziel-Ladestand",
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "pv_limit_energy": {
+        "name": "PV-Laden Limit Energie"
+      },
+      "pv_limit_soc": {
+        "name": "PV-Laden Limit Ladestand"
+      },
+      "pv_min_current": {
+        "name": "PV-Laden Mindeststrom"
+      },
+      "pv_min_soc": {
+        "name": "PV-Laden Mindest-Ladestand"
+      },
+      "pv_min_soc_current": {
+        "name": "PV-Laden Strom unter Mindest-Ladestand"
+      }
+    },
+    "select": {
+      "battery_mode": {
+        "name": "Speicher-Vorrang",
+        "state": {
+          "ev_mode": "Fahrzeuge zuerst",
+          "bat_mode": "Speicher zuerst",
+          "min_soc_bat_mode": "Speicher zuerst bis zum minimalen Ladestand"
+        }
+      },
+      "charge_mode": {
+        "name": "Lademodus",
+        "state": {
+          "instant_charging": "Sofort",
+          "pv_charging": "PV",
+          "eco_charging": "Eco",
+          "scheduled_charging": "Ziel",
+          "stop": "Stop"
+        }
+      },
+      "charge_template": {
+        "name": "Ladeprofil"
+      },
+      "eco_limit": {
+        "name": "Eco-Laden Limit",
+        "state": {
+          "none": "Kein Limit",
+          "soc": "Ladestand",
+          "amount": "Energie"
+        }
+      },
+      "eco_phases": {
+        "name": "Eco-Laden Phasen",
+        "state": {
+          "automatic": "Automatisch",
+          "1": "1 Phase",
+          "3": "3 Phasen"
+        }
+      },
+      "instant_limit": {
+        "name": "Sofortladen Limit",
+        "state": {
+          "none": "Kein Limit",
+          "soc": "Ladestand",
+          "amount": "Energie"
+        }
+      },
+      "instant_phases": {
+        "name": "Sofortladen Phasen",
+        "state": {
+          "1": "1 Phase",
+          "3": "3 Phasen"
+        }
+      },
+      "plan_limit": {
+        "name": "Zielladen Ziel",
+        "state": {
+          "soc": "Ladestand",
+          "amount": "Energie"
+        },
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "plan_phases": {
+        "name": "Zielladen Phasen",
+        "state": {
+          "automatic": "Automatisch",
+          "1": "1 Phase",
+          "3": "3 Phasen"
+        },
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "plan_phases_pv": {
+        "name": "Zielladen Phasen mit Überschuss",
+        "state": {
+          "automatic": "Automatisch",
+          "1": "1 Phase",
+          "3": "3 Phasen"
+        },
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "pv_limit": {
+        "name": "PV-Laden Limit",
+        "state": {
+          "none": "Kein Limit",
+          "soc": "Ladestand",
+          "amount": "Energie"
+        }
+      },
+      "pv_min_soc_phases": {
+        "name": "PV-Laden Phasen unter Mindest-Ladestand",
+        "state": {
+          "automatic": "Automatisch",
+          "1": "1 Phase",
+          "3": "3 Phasen"
+        }
+      },
+      "pv_phases": {
+        "name": "PV-Laden Phasen",
+        "state": {
+          "automatic": "Automatisch",
+          "1": "1 Phase",
+          "3": "3 Phasen"
+        }
+      },
+      "vehicle": {
+        "name": "Fahrzeug"
+      }
+    },
+    "sensor": {
+      "active_mode": {
+        "name": "Aktiver Lademodus",
+        "state": {
+          "instant_charging": "Sofort",
+          "pv_charging": "PV",
+          "eco_charging": "Eco",
+          "scheduled_charging": "Ziel",
+          "time_charging": "Zeit",
+          "bidi_charging": "Bidirektional",
+          "stop": "Stop"
+        }
+      },
+      "analog_input": {
+        "name": "Analogeingang {pin}"
+      },
+      "analog_output": {
+        "name": "Analogausgang {pin}"
+      },
+      "battery_power_total": {
+        "name": "Speicherleistung"
+      },
+      "battery_soc_total": {
+        "name": "Ladestand Speicher"
+      },
+      "charged_since_plugged": {
+        "name": "Geladen seit Anstecken"
+      },
+      "charged_today": {
+        "name": "Geladen heute"
+      },
+      "charged_total": {
+        "name": "Geladen gesamt"
+      },
+      "charging_power": {
+        "name": "Ladeleistung"
+      },
+      "charging_power_total": {
+        "name": "Ladeleistung gesamt"
+      },
+      "consumed_today": {
+        "name": "Verbrauch heute"
+      },
+      "consumed_total": {
+        "name": "Verbrauch gesamt"
+      },
+      "consumption_limited_since": {
+        "name": "Verbrauch begrenzt seit"
+      },
+      "current_l1": {
+        "name": "Strom L1"
+      },
+      "current_l2": {
+        "name": "Strom L2"
+      },
+      "current_l3": {
+        "name": "Strom L3"
+      },
+      "discharged_today": {
+        "name": "Entladen heute"
+      },
+      "discharged_total": {
+        "name": "Entladen gesamt"
+      },
+      "exported_today": {
+        "name": "Einspeisung heute"
+      },
+      "exported_total": {
+        "name": "Einspeisung gesamt"
+      },
+      "frequency": {
+        "name": "Frequenz"
+      },
+      "home_consumption": {
+        "name": "Hausverbrauch"
+      },
+      "home_consumption_today": {
+        "name": "Hausverbrauch heute"
+      },
+      "imported_today": {
+        "name": "Bezug heute"
+      },
+      "imported_total": {
+        "name": "Bezug gesamt"
+      },
+      "phases_in_use": {
+        "name": "Genutzte Phasen"
+      },
+      "power": {
+        "name": "Leistung"
+      },
+      "power_l1": {
+        "name": "Leistung L1"
+      },
+      "power_l2": {
+        "name": "Leistung L2"
+      },
+      "power_l3": {
+        "name": "Leistung L3"
+      },
+      "produced_month": {
+        "name": "Ertrag diesen Monat"
+      },
+      "produced_today": {
+        "name": "Ertrag heute"
+      },
+      "produced_total": {
+        "name": "Ertrag gesamt"
+      },
+      "produced_year": {
+        "name": "Ertrag dieses Jahr"
+      },
+      "pv_power_total": {
+        "name": "PV-Leistung"
+      },
+      "pv_today": {
+        "name": "PV-Ertrag heute"
+      },
+      "pv_total": {
+        "name": "PV-Ertrag gesamt"
+      },
+      "range": {
+        "name": "Reichweite"
+      },
+      "range_charged": {
+        "name": "Geladene Reichweite"
+      },
+      "rfid": {
+        "name": "RFID-Tag"
+      },
+      "soc": {
+        "name": "Ladestand"
+      },
+      "soc_updated": {
+        "name": "Ladestand aktualisiert"
+      },
+      "status": {
+        "name": "Status"
+      },
+      "target_current": {
+        "name": "Sollstrom"
+      },
+      "vehicle_soc": {
+        "name": "Ladestand Fahrzeug"
+      },
+      "voltage_l1": {
+        "name": "Spannung L1"
+      },
+      "voltage_l2": {
+        "name": "Spannung L2"
+      },
+      "voltage_l3": {
+        "name": "Spannung L3"
+      }
+    },
+    "switch": {
+      "plan_active": {
+        "name": "Zielladen-Plan aktiv",
+        "state_attributes": {
+          "plan_name": {
+            "name": "Plan"
+          }
+        }
+      },
+      "time_charging": {
+        "name": "Zeitladen"
+      },
+      "search_updates": {
+        "name": "Automatisch nach Updates suchen"
+      }
+    },
+    "update": {
+      "software": {
+        "name": "Software"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Die openWB ist nicht erreichbar"
+    },
+    "certificate_changed": {
+      "message": "Die openWB zeigt ein anderes Zertifikat als das gespeicherte; siehe Reparaturhinweis"
+    },
+    "charging_unknown": {
+      "message": "Nicht jeder Ladepunkt teilt mit, ob ein Fahrzeug lädt. Deshalb wird kein Update installiert. Prüfe die Rechte des openWB-Benutzers, oder installiere das Update in der openWB."
+    },
+    "connection_lost": {
+      "message": "Die Verbindung zur openWB ging verloren, bevor die Änderung bestätigt wurde. Prüfe den Wert, bevor du es noch einmal versuchst."
+    },
+    "current_too_low": {
+      "message": "Ströme zwischen 0 und {lowest} A sind nicht möglich. Verwende 0 A oder {lowest} bis {highest} A."
+    },
+    "departure_past": {
+      "message": "Die Abfahrt muss in der Zukunft liegen."
+    },
+    "invalid_auth": {
+      "message": "Die openWB lehnt die gespeicherte Anmeldung ab"
+    },
+    "login_required": {
+      "message": "Die openWB verlangt jetzt eine Anmeldung"
+    },
+    "missing_topics": {
+      "message": "Diese Topics der openWB kommen nicht an: {topics}"
+    },
+    "no_update": {
+      "message": "Es gibt kein Update für die openWB, oder sie hat ihre Versionen nicht mitgeteilt."
+    },
+    "not_authorized": {
+      "message": "Der Broker hat das abgelehnt, weil dem Benutzer, mit dem Home Assistant sich anmeldet, ein Recht fehlt. Gib diesem Benutzer in der openWB die Rolle „{role}“; Home Assistant bemerkt das von selbst. Wenn eine MQTT-Brücke dazwischen ist, braucht stattdessen der Benutzer auf deinem eigenen Broker das Recht, auf die Topics unter „openWB/set/“ zu schreiben."
+    },
+    "not_authorized_broker": {
+      "message": "Der MQTT-Broker hat das abgelehnt, nicht die openWB: Der Benutzer, mit dem Home Assistant sich anmeldet, darf nicht auf die Topics unter „openWB/set/“ schreiben. Wenn die openWB über eine MQTT-Brücke verbunden ist, ändere die Rechte dieses Benutzers auf deinem eigenen Broker, nicht die Rollen in der openWB."
+    },
+    "not_confirmed": {
+      "message": "Die openWB hat die Änderung nicht bestätigt. Meist fehlt dem openWB-Benutzer, mit dem Home Assistant sich anmeldet, das Recht dafür. Wenn eine MQTT-Brücke dazwischen ist, leitet sie vielleicht die Topics unter „openWB/set/“ nicht an die openWB weiter."
+    },
+    "not_confirmed_bridge": {
+      "message": "Die openWB hat die Änderung nicht bestätigt. Entweder leitet deine MQTT-Brücke die Topics unter „openWB/set/“ nicht an die openWB weiter, oder dem Benutzer der Brücke fehlt das Recht dafür."
+    },
+    "not_whole": {
+      "message": "Nur ganze Zahlen sind möglich, Energien in ganzen Wattstunden."
+    },
+    "other_openwb": {
+      "message": "Unter der gespeicherten Adresse antwortet eine andere openWB"
+    },
+    "out_of_range": {
+      "message": "Der Wert muss zwischen {lowest} und {highest} liegen."
+    },
+    "search_not_confirmed": {
+      "message": "Die openWB hat auf die Suche nach Updates nicht geantwortet. Meist fehlt dem openWB-Benutzer, mit dem Home Assistant sich anmeldet, das Recht dafür, oder die openWB ist noch beschäftigt. Wenn eine MQTT-Brücke dazwischen ist, leitet sie vielleicht die Topics unter „openWB/set/“ nicht an die openWB weiter."
+    },
+    "setting_missing": {
+      "message": "Das Ladeprofil der openWB hat diese Einstellung nicht. Es wurde nichts geändert."
+    },
+    "template_changed": {
+      "message": "Das Fahrzeug oder sein Ladeprofil hat sich inzwischen geändert. Die Änderung wurde deshalb aufgegeben."
+    },
+    "template_missing": {
+      "message": "Die openWB hat für diesen Ladepunkt kein Ladeprofil gesendet. Es wurde nichts geändert."
+    },
+    "unknown_option": {
+      "message": "Diese Option gibt es nicht mehr."
+    },
+    "unsupported_version": {
+      "message": "openWB-Version {version} wird nicht unterstützt"
+    },
+    "update_failed": {
+      "message": "Die openWB hat das Update nicht installiert und läuft weiter mit der alten Version. Sieh in der openWB nach dem Grund."
+    },
+    "update_not_started": {
+      "message": "Die openWB hat das Update nicht begonnen. Meist fehlt dem openWB-Benutzer, mit dem Home Assistant sich anmeldet, das Recht dafür. Wenn die openWB nur beschäftigt ist, kann sie auch später noch beginnen. Sieh deshalb in der openWB nach, bevor du es noch einmal versuchst."
+    },
+    "update_running": {
+      "message": "Die openWB installiert bereits ein Update."
+    },
+    "update_timeout": {
+      "message": "Die openWB hat sich nicht rechtzeitig mit der neuen Version zurückgemeldet. Vielleicht läuft das Update noch, schalte die openWB also nicht aus. Sieh in der openWB nach."
+    },
+    "update_unwatched": {
+      "message": "Die openWB setzt das Update fort. Von hier wird es aber nicht mehr beobachtet, weil die Integration angehalten wurde."
+    },
+    "vehicle_charging": {
+      "message": "Ein Fahrzeug lädt. Das Update startet die openWB neu, beende also zuerst das Laden."
+    }
+  },
+  "issues": {
+    "certificate_changed": {
+      "title": "Das Zertifikat von {title} hat sich geändert",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dem neuen Zertifikat vertrauen?",
+            "description": "Die openWB „{title}“ unter {host} weist sich mit einem anderen Zertifikat aus als dem bei der Einrichtung gespeicherten. Home Assistant hat die Verbindung beendet, damit dein Passwort nicht an Fremde gesendet wird. Bis das gelöst ist, sind alle Entitäten dieser openWB nicht verfügbar.\n\nGespeichertes Zertifikat (SHA-256):\n`{stored}`\n\nJetziges Zertifikat (SHA-256):\n`{seen}`\n\n1. Überlege, ob du die openWB neu installiert, wiederhergestellt oder ihre Hardware getauscht hast. Dann ist ein neues Zertifikat normal.\n2. Wenn ja, sende diesen Dialog ab. Home Assistant speichert das neue Zertifikat und verbindet sich wieder.\n3. Wenn nein, schließe diesen Dialog und finde heraus, welches Gerät unter der Adresse deiner openWB antwortet."
+          }
+        }
+      }
+    },
+    "search_not_authorized": {
+      "title": "Die openWB darf nicht nach Updates gefragt werden",
+      "description": "Home Assistant bittet die openWB einmal am Tag, nach Updates ihrer Software zu suchen. Der Broker lehnt das ab, weil dem Benutzer, mit dem Home Assistant sich anmeldet, ein Recht fehlt.\n\nEntweder:\n\n- Gib diesem Benutzer in der openWB die Rolle „{role}“. Um Updates auch von Home Assistant aus zu installieren, verwende stattdessen die Rolle „Einstellungen: System - System“. Wenn eine MQTT-Brücke dazwischen ist, braucht der Benutzer auf deinem eigenen Broker das Recht, auf die Topics unter „openWB/set/“ zu schreiben.\n- Oder schalte beim Gerät openWB den Schalter „Automatisch nach Updates suchen“ aus.\n\nDieser Hinweis verschwindet dann von selbst. Alles andere funktioniert weiter."
+    },
+    "search_not_authorized_broker": {
+      "title": "Die openWB darf nicht nach Updates gefragt werden",
+      "description": "Home Assistant bittet die openWB einmal am Tag, nach Updates ihrer Software zu suchen. Dein MQTT-Broker lehnt das ab: Der Benutzer, mit dem Home Assistant sich anmeldet, darf nicht auf die Topics unter „openWB/set/“ schreiben.\n\nEntweder:\n\n- Gib diesem Benutzer auf dem Broker das Recht dafür. Wenn die openWB über eine MQTT-Brücke verbunden ist, ist das dein eigener Broker, nicht die openWB.\n- Oder schalte beim Gerät openWB den Schalter „Automatisch nach Updates suchen“ aus.\n\nDieser Hinweis verschwindet mit der nächsten erfolgreichen Suche oder wenn der Schalter aus ist. Ohne dieses Recht funktionieren vermutlich auch andere Änderungen aus Home Assistant nicht."
+    },
+    "untested_version": {
+      "title": "openWB {version} wurde noch nicht getestet",
+      "description": "Auf deiner openWB läuft Version {version}. Diese Integration wurde mit openWB {tested} getestet. Sie funktioniert weiter, aber Werte können fehlen oder falsch sein, wenn sich in der openWB etwas geändert hat.\n\n1. Prüfe im Marketplace von Home Assistant, ob es ein Update dieser Integration gibt.\n2. Wenn nicht, vergleiche einige Werte mit der Weboberfläche der openWB und prüfe Bedienelemente, bevor du dich auf sie verlässt.\n3. Wenn etwas nicht stimmt, melde es auf GitHub.\n\nDieser Hinweis verschwindet mit einem Update der Integration, das deine Version unterstützt. Du kannst ihn auch ignorieren."
+    },
+    "update_failed": {
+      "title": "Das Update der openWB ist fehlgeschlagen",
+      "description": "Ein Update der openWB wurde in Home Assistant gestartet, aber die openWB hat sich nicht mit der neuen Version zurückgemeldet. Home Assistant wurde zwischendurch neu gestartet und konnte es deshalb nicht direkt melden.\n\n1. Sieh in der openWB nach, ob das Update noch läuft. Schalte sie dann nicht aus.\n2. Wenn nicht, prüfe, ob sie funktioniert und welche Version sie hat.\n\nDieser Hinweis verschwindet mit dem nächsten Update, das du hier startest. Du kannst ihn auch ignorieren."
+    }
+  },
+  "selector": {
+    "encryption": {
+      "options": {
+        "automatic": "Automatisch herausfinden",
+        "tls_pinned": "Verschlüsselt, dem Zertifikat der openWB vertrauen",
+        "tls_verified": "Verschlüsselt, mit den üblichen Zertifikatsprüfungen",
+        "none": "Keine Verschlüsselung"
+      }
+    },
+    "element_kind": {
+      "options": {
+        "chargepoint": "Ladepunkt",
+        "counter": "Zähler",
+        "battery": "Speicher",
+        "inverter": "Wechselrichter",
+        "consumer": "Verbraucher",
+        "vehicle": "Fahrzeug",
+        "io": "Ein-/Ausgangsgerät"
+      }
+    }
+  }
+}

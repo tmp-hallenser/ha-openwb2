@@ -1,0 +1,50 @@
+# Credentials
+*.env
+.env.*
+secrets.yaml
+*.key
+*.pem
+*.crt
+*.cer
+*.der
+*.csr
+*.p12
+*.pfx
+*.jks
+*.srl
+id_rsa*
+id_ed25519*
+
+# Data read from a real openWB (test snapshots in tests/ stay tracked)
+/snapshots/
+/captures/
+/dumps/
+*.snapshot.json
+*.capture
+*.dump
+*.pcap
+*.pcapng
+mosquitto.db
+
+# Sandbox data
+/dev/data/
+/dev/config/
+/dev/**/.storage/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.json
+htmlcov/
+
+# Editors and local tool settings
+.idea/
+.vscode/
+.DS_Store
+.claude/settings.local.json

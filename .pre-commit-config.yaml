@@ -1,0 +1,27 @@
+# The hooks use the tools in .venv, so their versions are pinned in one place:
+# requirements_test.txt.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: .venv/bin/ruff check --force-exclude --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: .venv/bin/ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy (strict)
+        entry: .venv/bin/mypy
+        language: system
+        pass_filenames: false
+        files: \.py$|^(pyproject\.toml|requirements_test\.txt)$
+      - id: translations
+        name: texts in English and German
+        entry: .venv/bin/pytest -q tests/test_translations.py
+        language: system
+        pass_filenames: false
+        files: ^(custom_components/openwb2/translations/|tests/test_translations\.py)
