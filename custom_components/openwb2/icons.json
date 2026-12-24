@@ -43,6 +43,9 @@
       "battery_min_soc": {
         "default": "mdi:battery-low"
       },
+      "battery_power_reserve": {
+        "default": "mdi:home-battery-outline"
+      },
       "eco_limit_soc": {
         "default": "mdi:battery-lock"
       },
@@ -135,14 +138,47 @@
       "analog_output": {
         "default": "mdi:sine-wave"
       },
+      "charge_template_name": {
+        "default": "mdi:file-document-outline"
+      },
+      "charged_from_battery": {
+        "default": "mdi:home-battery"
+      },
+      "charged_from_chargepoints": {
+        "default": "mdi:ev-station"
+      },
+      "charged_from_grid": {
+        "default": "mdi:transmission-tower"
+      },
+      "charged_from_pv": {
+        "default": "mdi:solar-power"
+      },
       "charged_since_plugged": {
         "default": "mdi:ev-plug-type2"
+      },
+      "charging_costs": {
+        "default": "mdi:cash"
+      },
+      "charging_time": {
+        "default": "mdi:timer-outline"
+      },
+      "electricity_price": {
+        "default": "mdi:cash-clock"
+      },
+      "error_message": {
+        "default": "mdi:message-alert-outline"
       },
       "home_consumption": {
         "default": "mdi:home-lightning-bolt"
       },
       "home_consumption_today": {
         "default": "mdi:home-lightning-bolt"
+      },
+      "ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "odometer": {
+        "default": "mdi:counter"
       },
       "phases_in_use": {
         "default": "mdi:numeric"
@@ -159,6 +195,15 @@
       "produced_year": {
         "default": "mdi:solar-power"
       },
+      "pv_forecast_today": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "pv_forecast_tomorrow": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "pv_month": {
+        "default": "mdi:solar-power"
+      },
       "pv_power_total": {
         "default": "mdi:solar-power"
       },
@@ -166,6 +211,9 @@
         "default": "mdi:solar-power"
       },
       "pv_total": {
+        "default": "mdi:solar-power"
+      },
+      "pv_year": {
         "default": "mdi:solar-power"
       },
       "range": {
@@ -179,6 +227,9 @@
       },
       "status": {
         "default": "mdi:information-outline"
+      },
+      "vehicle_name": {
+        "default": "mdi:car"
       }
     },
     "switch": {
@@ -190,6 +241,9 @@
       },
       "search_updates": {
         "default": "mdi:update"
+      },
+      "battery_power_reserve_active": {
+        "default": "mdi:home-battery-outline"
       }
     }
   }

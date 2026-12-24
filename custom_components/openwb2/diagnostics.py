@@ -32,11 +32,15 @@ from .values import UnusableValueError, number
 
 # Fields of JSON objects that entities read
 _SAFE_FIELDS = (
+    "charged_energy_by_source",
     "chargemode",
+    "costs",
     "imported_since_plugged",
     "manual_soc",
     "range_charged",
     "soc",
+    "soc_at_start",
+    "time_charged",
     "timestamp",
 )
 _SAFE_TEXTS = frozenset((*ACTIVE_MODES, *BATTERY_MODES, *LIMITS))

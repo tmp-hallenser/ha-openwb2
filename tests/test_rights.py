@@ -78,6 +78,8 @@ async def failure(
         *((name, action, data, ROLES.get(name)) for name, action, data, _ in FAILING),
         ("battery_min_soc", "set_value", {"value": 5}, BATTERY),
         ("battery_max_soc", "set_value", {"value": 90}, BATTERY),
+        ("battery_power_reserve", "set_value", {"value": 1500}, BATTERY),
+        ("battery_power_reserve_active", "turn_on", {}, BATTERY),
         ("vehicle_0_update_soc", "press", {}, "Voller Zugang lesen und schreiben"),
     ],
 )

@@ -10,7 +10,7 @@ import pytest
 
 from custom_components.openwb2.elements import ELEMENT_TOPICS
 from custom_components.openwb2.sensor import OpenWBSensorDescription
-from dev.openwb import MAC_ADDRESS, SERIAL_NUMBER, SimulatedOpenWB
+from dev.openwb import IP_ADDRESS, MAC_ADDRESS, SERIAL_NUMBER, SimulatedOpenWB
 from scripts import live_check, live_entities
 from scripts.live_entities import DESCRIPTIONS, Description, describe
 
@@ -94,7 +94,7 @@ async def test_report(
     pattern = pattern.replace("(NOT )?plausible", "(plausible|NOT PLAUSIBLE)")
     for line in lines:
         assert re.fullmatch(pattern, line), line
-    for secret in (HOST, USERNAME, PASSWORD, SERIAL_NUMBER, MAC_ADDRESS):
+    for secret in (HOST, USERNAME, PASSWORD, SERIAL_NUMBER, MAC_ADDRESS, IP_ADDRESS):
         assert secret not in text
     for secret in ("7612345", "Example", "Main", "pv_charging"):
         assert secret not in text
@@ -141,6 +141,17 @@ async def test_uses_connection_that_cannot_write(login: Path) -> None:
         ("counter", "imported_total", -1, False),
         ("chargepoint", "range_charged", {"range_charged": -5}, True),
         ("chargepoint", "phases_in_use", 0, True),
+        ("chargepoint", "charging_costs", {"costs": -0.5}, True),
+        ("chargepoint", "charging_costs", {"costs": 50_000}, False),
+        ("chargepoint", "charging_time", {"time_charged": 3600}, True),
+        ("chargepoint", "charging_time", {"time_charged": -5}, False),
+        (None, "electricity_price", {"0": 0.0003, "99999999999": 0.0002}, True),
+        # As if the prices were in €/kWh
+        (None, "electricity_price", {"0": 0.3, "99999999999": 0.2}, False),
+        (None, "pv_forecast_today", 25.5, True),
+        # As if it were in Wh
+        (None, "pv_forecast_today", 25_500, False),
+        ("vehicle", "odometer", 45_210, True),
         ("vehicle", "range", -5, False),
         ("vehicle", "soc", 101, False),
         ("vehicle", "soc_updated", 1000, False),

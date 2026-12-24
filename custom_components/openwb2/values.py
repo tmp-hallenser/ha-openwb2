@@ -85,6 +85,12 @@ def text(content: object) -> str | None:
     return content or None
 
 
+def ip_address(content: object) -> str | None:
+    """Read an IP address. openWB sends "unknown" until it has one."""
+    address = text(content)
+    return None if address == "unknown" else address
+
+
 def tag(content: object) -> str | None:
     """Read an RFID tag, which may consist of digits only."""
     if isinstance(content, int) and not isinstance(content, bool):
@@ -134,6 +140,20 @@ def field[T](name: str, reader: Reader[T]) -> Reader[T]:
         return None if content[name] is None else reader(content[name])
 
     return object_reader
+
+
+def charging_time(content: object) -> float | None:
+    """Read for how many seconds a vehicle has been charging.
+
+    openWB adds the time since charging began only when it ends. Until then, it
+    sends when that was.
+    """
+    seconds = field("time_charged", number)(content)
+    if seconds is None or not isinstance(content, dict):
+        return seconds
+    if (start := content.get("timestamp_start_charging")) is not None:
+        seconds += max(0, dt_util.utcnow().timestamp() - number(start))
+    return round(seconds)
 
 
 def connected_vehicle_soc(content: object) -> float | None:

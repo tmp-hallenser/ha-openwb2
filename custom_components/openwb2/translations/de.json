@@ -202,6 +202,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "active": {
+        "name": "Aktiv"
+      },
       "charging": {
         "name": "Lädt"
       },
@@ -255,6 +258,9 @@
       },
       "battery_min_soc": {
         "name": "Minimaler Ladestand Speicher"
+      },
+      "battery_power_reserve": {
+        "name": "Reservierte Ladeleistung Speicher"
       },
       "eco_current": {
         "name": "Eco-Laden Strom"
@@ -469,11 +475,32 @@
       "analog_output": {
         "name": "Analogausgang {pin}"
       },
+      "battery_charged_today": {
+        "name": "Speicher geladen heute"
+      },
+      "battery_discharged_today": {
+        "name": "Speicher entladen heute"
+      },
       "battery_power_total": {
         "name": "Speicherleistung"
       },
       "battery_soc_total": {
         "name": "Ladestand Speicher"
+      },
+      "charge_template_name": {
+        "name": "Aktives Ladeprofil"
+      },
+      "charged_from_battery": {
+        "name": "Geladen aus Speicher"
+      },
+      "charged_from_chargepoints": {
+        "name": "Geladen aus anderen Ladepunkten"
+      },
+      "charged_from_grid": {
+        "name": "Geladen aus Netz"
+      },
+      "charged_from_pv": {
+        "name": "Geladen aus PV"
       },
       "charged_since_plugged": {
         "name": "Geladen seit Anstecken"
@@ -484,11 +511,17 @@
       "charged_total": {
         "name": "Geladen gesamt"
       },
+      "charging_costs": {
+        "name": "Ladekosten"
+      },
       "charging_power": {
         "name": "Ladeleistung"
       },
       "charging_power_total": {
         "name": "Ladeleistung gesamt"
+      },
+      "charging_time": {
+        "name": "Ladezeit"
       },
       "consumed_today": {
         "name": "Verbrauch heute"
@@ -514,6 +547,12 @@
       "discharged_total": {
         "name": "Entladen gesamt"
       },
+      "electricity_price": {
+        "name": "Aktueller Strompreis"
+      },
+      "error_message": {
+        "name": "Fehlermeldung"
+      },
       "exported_today": {
         "name": "Einspeisung heute"
       },
@@ -534,6 +573,12 @@
       },
       "imported_total": {
         "name": "Bezug gesamt"
+      },
+      "ip_address": {
+        "name": "IP-Adresse"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
       },
       "phases_in_use": {
         "name": "Genutzte Phasen"
@@ -562,6 +607,15 @@
       "produced_year": {
         "name": "Ertrag dieses Jahr"
       },
+      "pv_forecast_today": {
+        "name": "PV-Prognose heute"
+      },
+      "pv_forecast_tomorrow": {
+        "name": "PV-Prognose morgen"
+      },
+      "pv_month": {
+        "name": "PV-Ertrag diesen Monat"
+      },
       "pv_power_total": {
         "name": "PV-Leistung"
       },
@@ -570,6 +624,9 @@
       },
       "pv_total": {
         "name": "PV-Ertrag gesamt"
+      },
+      "pv_year": {
+        "name": "PV-Ertrag dieses Jahr"
       },
       "range": {
         "name": "Reichweite"
@@ -583,6 +640,9 @@
       "soc": {
         "name": "Ladestand"
       },
+      "soc_at_start": {
+        "name": "Ladestand bei Ladebeginn"
+      },
       "soc_updated": {
         "name": "Ladestand aktualisiert"
       },
@@ -591,6 +651,9 @@
       },
       "target_current": {
         "name": "Sollstrom"
+      },
+      "vehicle_name": {
+        "name": "Zugeordnetes Fahrzeug"
       },
       "vehicle_soc": {
         "name": "Ladestand Fahrzeug"
@@ -619,6 +682,9 @@
       },
       "search_updates": {
         "name": "Automatisch nach Updates suchen"
+      },
+      "battery_power_reserve_active": {
+        "name": "Ladeleistung für Speicher reservieren"
       }
     },
     "update": {

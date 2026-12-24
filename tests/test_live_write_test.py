@@ -32,6 +32,8 @@ STEPS = [
     "battery mode",
     "battery min_soc",
     "battery max_soc",
+    "battery reserved power",
+    "battery power reserve on or off",
     "chargepoint no. 1: lock",
     "chargepoint no. 1: charge mode",
     "chargepoint no. 1: current of an unused charge mode",
@@ -46,8 +48,8 @@ def quick(broker: FakeBroker) -> Iterator[None]:
     nowhere = Path("/nonexistent")
     with (
         patch(f"{module}.COLLECT_SECONDS", 0.3),
-        patch(f"{module}.CONFIRM_SECONDS", 0.05),
-        patch(f"{module}.LATE_SECONDS", 0.02),
+        patch(f"{module}.CONFIRM_SECONDS", 0.3),
+        patch(f"{module}.LATE_SECONDS", 0.2),
         patch(f"{module}.RECONNECT_SECONDS", 0.2),
         patch(f"{module}.ENV_FILE", nowhere),
         patch(f"{module}.BACKUP_FOLDER", nowhere),
@@ -200,16 +202,19 @@ async def test_only_unused_settings(
     openwb._set("general/chargemode_config/bat/mode", "new_mode")
     openwb._set("general/chargemode_config/bat/min_soc", 0)
     openwb._set("general/chargemode_config/bat/max_soc", None)
+    openwb._set("general/chargemode_config/bat/power_reserve", 0)
+    openwb._set("general/chargemode_config/bat/power_reserve_active", None)
     assert await run(broker, openwb, login, folder) == OK
     first = [json.loads(payload) for _, payload in openwb.writes[::2]]
     assert [topic for topic, _ in openwb.writes[::2]] == [
         "general/chargemode_config/bat/min_soc",
+        "general/chargemode_config/bat/power_reserve",
         "chargepoint/2/set/manual_lock",
         TEMPLATE,
         TEMPLATE,
     ]
-    assert first[0] == 1
-    assert first[3]["chargemode"]["instant_charging"]["current"] == 7
+    assert first[:2] == [1, 1]
+    assert first[4]["chargemode"]["instant_charging"]["current"] == 7
 
     openwb.writes.clear()
     openwb._set("bat/config/configured", False)
@@ -368,7 +373,8 @@ async def test_late_command(
     before = settings(openwb)
 
     def write(topic: str, payload: str) -> None:
-        late = 0.06 if payload == "true" else 0
+        # After CONFIRM_SECONDS, but still within LATE_SECONDS
+        late = 0.4 if payload == "true" else 0
         asyncio.get_running_loop().call_later(late, openwb.write, topic, payload)
 
     broker.on_publish = write
@@ -428,7 +434,7 @@ async def test_slow_restoration(
 
     def write(topic: str, payload: str) -> None:
         # Longer than CONFIRM_SECONDS
-        late = 0.08 if len(broker.published) == 2 * step + 2 else 0.001
+        late = 0.4 if len(broker.published) == 2 * step + 2 else 0.001
         asyncio.get_running_loop().call_later(late, answer, topic, payload)
 
     broker.on_publish = write
@@ -453,7 +459,7 @@ async def test_connection_lost(
 
     def write(topic: str, payload: str) -> None:
         openwb.write(topic, payload)
-        if len(openwb.writes) == 7:
+        if len(openwb.writes) == 11:
             broker.lose_connections()
             asyncio.get_running_loop().call_later(0.1, broker.restore_connections)
 

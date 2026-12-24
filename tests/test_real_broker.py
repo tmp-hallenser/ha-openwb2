@@ -325,6 +325,13 @@ async def test_controls(hass: HomeAssistant) -> None:
         assert template()["chargemode"]["eco_charging"]["current"] == 12
         assert template()["chargemode"]["instant_charging"]["current"] == 16
 
+        # Off by default, so without their entities
+        reserve = "general/chargemode_config/bat/power_reserve"
+        await hub.connection.publish(f"set/{reserve}", "1500")
+        await hub.connection.publish(f"set/{reserve}_active", "true")
+        await until(lambda: openwb.values[f"{reserve}_active"] is True)
+        assert openwb.values[reserve] == 1500
+
         # openWB ignores the command, for example without the right to do it.
         module = "custom_components.openwb2"
         with (
@@ -345,7 +352,7 @@ async def test_controls(hass: HomeAssistant) -> None:
             command.topic.removeprefix("set/").replace("<id>", number)
             for command, number in zip(
                 COMMANDS,
-                ("2", "2", "2", "", "", "", "1", "1", "1", "0", "", ""),
+                ("2", "2", "2", "", "", "", "", "", "1", "1", "1", "0", "", ""),
                 strict=True,
             )
         } - {
@@ -506,7 +513,7 @@ async def test_live_write_test(tmp_path: Path) -> None:
         options = Options(grid_power=True)
         with patch("scripts.live_write_test.LATE_SECONDS", 1):
             assert await live_write_test.run(login, folder, options) == OK
-            assert len(openwb.writes) == 16
+            assert len(openwb.writes) == 20
 
             # The broker restarts while a setting is changed.
             write = openwb.write

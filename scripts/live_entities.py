@@ -88,6 +88,15 @@ RANGES: dict[str, tuple[float, float]] = {
     SensorDeviceClass.FREQUENCY: (40, 60),
     SensorDeviceClass.BATTERY: (0, 100),
     SensorDeviceClass.DISTANCE: (0, 1000),
+    # A session, in euro. Prices can be negative.
+    SensorDeviceClass.MONETARY: (-100, 1000),
+    # A vehicle can stay plugged in for weeks.
+    SensorDeviceClass.DURATION: (0, 10_000_000),
+    "electricity_price": (-2, 5),
+    # What a day can bring, in kWh
+    "pv_forecast_today": (0, 1000),
+    "pv_forecast_tomorrow": (0, 1000),
+    "odometer": (0, 2_000_000),
     # Calculated from the range before and after
     "range_charged": (-1000, 1000),
     "phases_in_use": (0, 3),

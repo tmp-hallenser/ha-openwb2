@@ -3,6 +3,29 @@
 Versions are `<openWB major>.<openWB minor>.<ours>`: 2.4.x is made for openWB
 software 2.4.
 
+## 2.4.0-alpha.3 (2026-12-24)
+
+The new controls, and the values of batteries and consumers, the electricity price and the PV forecast were
+tested only with a simulated openWB.
+
+- New for chargepoints: costs, charging time, energy from grid, PV, battery and other chargepoints,
+  and the name of the assigned vehicle. Off by default: state of charge at start, frequency,
+  discharged today and the name of the charge template in use. openWB starts costs, time and
+  energy by source again when the charge mode changes during a charge.
+- New for openWB itself: current electricity price, PV forecast for today and tomorrow, energy into
+  and out of the batteries today, and the IP address. Off by default: PV yield this month and
+  this year. Price and forecast need a role of their own in openWB, see the
+  [README](README.md#a-user-for-home-assistant).
+- New controls, off by default: the charging power that is reserved for the battery, and a switch to
+  turn that on.
+- *Fehlermeldung* (error message) of every device, as a sensor of its own.
+- New for consumers: whether they are active. Off by default: values of each phase and energy fed back.
+- New for vehicles, off by default: odometer.
+- *Geladene Reichweite* (range charged) is now on by default. If you already use openWB2, it stays
+  off until you enable it in the settings of the entity.
+- If you use a bridge, add the new topics from the
+  [README](README.md#your-own-mqtt-broker-with-a-bridge).
+
 ## 2.4.0-alpha.2 (2026-12-24)
 
 - Setup asks for the login whenever openWB requires one. openWB shows the names of vehicles

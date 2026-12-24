@@ -18,7 +18,7 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 from custom_components.openwb2.connection import topic_matches
 from custom_components.openwb2.elements import ElementKey, ElementKind
 from custom_components.openwb2.selection import Selection
-from dev.openwb import MAC_ADDRESS, SERIAL_NUMBER, SimulatedOpenWB
+from dev.openwb import IP_ADDRESS, MAC_ADDRESS, SERIAL_NUMBER, SimulatedOpenWB
 
 from .common import ALL_DESCRIPTIONS, act, entity_id
 from .fake import CERTIFICATE, HOST, OTHER_CERTIFICATE, PASSWORD, USERNAME, FakeBroker
@@ -71,7 +71,7 @@ async def test_content(
     broker.publish("openWB/vehicle/0/get/range", '{"soc": [1], "a": 1}')
     broker.publish("openWB/vehicle/1/get/range", "true")
     await hass.async_block_till_done()
-    data, _ = await download(hass, hass_client, loaded_entry)
+    data, file = await download(hass, hass_client, loaded_entry)
 
     assert data["entry"] == {"state": "loaded", "error": None}
     assert data["settings"] == {
@@ -150,6 +150,38 @@ async def test_content(
         "state": "text",
         "received": {"get/state_str": "text"},
     }
+    # The names of the vehicle and its template, and the address
+    for name, topic, content in (
+        ("chargepoint_2.vehicle_name", "get/connected_vehicle/info", "object"),
+        ("chargepoint_2.charge_template_name", "set/charge_template", "object"),
+        ("chargepoint_2.error_message", "get/fault_str", "true or false"),
+        ("openwb.ip_address", "system/ip_address", "text"),
+    ):
+        state = "unknown" if name.endswith("error_message") else "text"
+        assert entities[f"sensor.{name}"] == {
+            "state": state,
+            "received": {topic: content},
+        }
+    assert entities["sensor.openwb.electricity_price"] == {
+        "state": "0.285",
+        "received": {"optional/ep/get/prices": {"other_fields": 24}},
+    }
+    assert entities["sensor.chargepoint_2.charging_costs"] == {
+        "state": "0.4321",
+        "received": {
+            "set/log": {
+                "charged_energy_by_source": "object",
+                "costs": 0.4321,
+                "imported_since_plugged": 3500,
+                "range_charged": 20.6,
+                "soc_at_start": 44,
+                "time_charged": 1800,
+                "other_fields": 7,
+            }
+        },
+    }
+    for secret in ("Example", IP_ADDRESS):
+        assert secret not in file
     assert entities["sensor.chargepoint_2.rfid"] == {
         "state": "unknown",
         "received": {"set/rfid": None},
@@ -351,7 +383,7 @@ async def test_nothing_private(
     assert len(data["entities"]) > len(ALL_DESCRIPTIONS)
     assert data["openwb"]["version"] == "text"
     assert_public(file)
-    for secret in (HOST, SERIAL_NUMBER, MAC_ADDRESS, CERTIFICATE):
+    for secret in (HOST, SERIAL_NUMBER, MAC_ADDRESS, IP_ADDRESS, CERTIFICATE):
         assert secret not in file
 
 

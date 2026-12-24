@@ -77,6 +77,22 @@ PLAIN: list[tuple[str, str, str, dict[str, object], str, str]] = [
         "100",
     ),
     (
+        "battery_power_reserve",
+        "2000",
+        "set_value",
+        {"value": 1500},
+        "general/chargemode_config/bat/power_reserve",
+        "1500",
+    ),
+    (
+        "battery_power_reserve_active",
+        "off",
+        "turn_on",
+        {},
+        "general/chargemode_config/bat/power_reserve_active",
+        "true",
+    ),
+    (
         "counter_1_max_total_power",
         "11000",
         "set_value",
@@ -348,7 +364,7 @@ async def test_plain_topic(
     state = await act(hass, name, action, **data)
     assert broker.published == [(f"openWB/set/{topic}", payload)]
     assert state is not None
-    expected = {"lock": "locked"}.get(action) or str(
+    expected = {"lock": "locked", "turn_on": "on"}.get(action) or str(
         data.get("option", data.get("value"))
     )
     assert state.state == expected
@@ -407,6 +423,8 @@ IMPOSSIBLE_NUMBERS: list[tuple[str, list[float], str]] = [
     ("battery_min_soc", [-1, 101], "out_of_range"),
     ("battery_max_soc", [-1, 101], "out_of_range"),
     ("battery_max_soc", [50.5], "not_whole"),
+    ("battery_power_reserve", [-1, 100_001], "out_of_range"),
+    ("battery_power_reserve", [1000.5], "not_whole"),
     ("chargepoint_2_instant_current", [0, 5, 16.5, 17, 32], "out_of_range"),
     ("chargepoint_2_instant_current", [6.5], "not_whole"),
     ("chargepoint_2_pv_min_current", [-1, 17, 32], "out_of_range"),

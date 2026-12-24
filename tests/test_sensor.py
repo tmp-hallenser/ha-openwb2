@@ -1,8 +1,10 @@
 """Test every sensor and binary sensor with the data of the simulated openWB."""
 
+import json
 from pathlib import Path
 import re
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.sensor import (
     ATTR_STATE_CLASS,
     SensorDeviceClass,
@@ -42,6 +44,14 @@ EXPECTED = {
     "pv_total": ("7400.0", "kWh"),
     "battery_power_total": ("800", "W"),
     "battery_soc_total": ("63", "%"),
+    "battery_charged_today": ("3.0", "kWh"),
+    "battery_discharged_today": ("1.2", "kWh"),
+    "pv_month": ("210.0", "kWh"),
+    "pv_year": ("5100.0", "kWh"),
+    "pv_forecast_today": ("18.4", "kWh"),
+    "pv_forecast_tomorrow": ("23.75", "kWh"),
+    "electricity_price": ("0.285", "EUR/kWh"),
+    "ip_address": ("192.0.2.10", None),
     "chargepoint_2_charging_power": ("6900", "W"),
     "chargepoint_2_power_l1": ("2290.0", "W"),
     "chargepoint_2_power_l2": ("2310.0", "W"),
@@ -54,9 +64,20 @@ EXPECTED = {
     "chargepoint_2_voltage_l3": ("229.0", "V"),
     "chargepoint_2_charged_today": ("4.2", "kWh"),
     "chargepoint_2_charged_total": ("1500.0", "kWh"),
+    "chargepoint_2_discharged_today": ("0.3", "kWh"),
     "chargepoint_2_discharged_total": ("12.0", "kWh"),
     "chargepoint_2_charged_since_plugged": ("3.5", "kWh"),
     "chargepoint_2_range_charged": ("20.6", "km"),
+    "chargepoint_2_charged_from_grid": ("0.7", "kWh"),
+    "chargepoint_2_charged_from_pv": ("2.3", "kWh"),
+    "chargepoint_2_charged_from_battery": ("0.5", "kWh"),
+    "chargepoint_2_charged_from_chargepoints": ("0.0", "kWh"),
+    "chargepoint_2_charging_costs": ("0.4321", "EUR"),
+    "chargepoint_2_charging_time": ("30.0", "min"),
+    "chargepoint_2_soc_at_start": ("44", "%"),
+    "chargepoint_2_frequency": ("50.01", "Hz"),
+    "chargepoint_2_vehicle_name": ("Example car", None),
+    "chargepoint_2_charge_template_name": ("Example profile 0", None),
     "chargepoint_2_phases_in_use": ("3", None),
     "chargepoint_2_target_current": ("10", "A"),
     "chargepoint_2_status": ("Example status", None),
@@ -66,6 +87,7 @@ EXPECTED = {
     "chargepoint_2_plugged_in": ("on", None),
     "chargepoint_2_charging": ("on", None),
     "chargepoint_2_problem": ("off", None),
+    "chargepoint_2_error_message": ("Kein Fehler.", None),
     "counter_1_power": ("-1800", "W"),
     "counter_1_power_l1": ("100.0", "W"),
     "counter_1_power_l2": ("110.0", "W"),
@@ -82,12 +104,14 @@ EXPECTED = {
     "counter_1_imported_total": ("3200.0", "kWh"),
     "counter_1_exported_total": ("5100.0", "kWh"),
     "counter_1_problem": ("off", None),
+    "counter_1_error_message": ("Kein Fehler.", None),
     "inverter_4_power": ("3200", "W"),
     "inverter_4_produced_today": ("9.8", "kWh"),
     "inverter_4_produced_month": ("210.0", "kWh"),
     "inverter_4_produced_year": ("5100.0", "kWh"),
     "inverter_4_produced_total": ("7400.0", "kWh"),
     "inverter_4_problem": ("off", None),
+    "inverter_4_error_message": ("Kein Fehler.", None),
     "battery_5_soc": ("64", "%"),
     "battery_5_power": ("800", "W"),
     "battery_5_charged_today": ("3.0", "kWh"),
@@ -95,18 +119,34 @@ EXPECTED = {
     "battery_5_charged_total": ("900.0", "kWh"),
     "battery_5_discharged_total": ("810.0", "kWh"),
     "battery_5_problem": ("off", None),
+    "battery_5_error_message": ("Kein Fehler.", None),
     "consumer_6_power": ("350", "W"),
     "consumer_6_consumed_today": ("1.7", "kWh"),
     "consumer_6_consumed_total": ("640.0", "kWh"),
+    "consumer_6_exported_total": ("0.0", "kWh"),
+    "consumer_6_power_l1": ("350.0", "W"),
+    "consumer_6_power_l2": ("0.0", "W"),
+    "consumer_6_power_l3": ("0.0", "W"),
+    "consumer_6_current_l1": ("1.5", "A"),
+    "consumer_6_current_l2": ("0.0", "A"),
+    "consumer_6_current_l3": ("0.0", "A"),
+    "consumer_6_voltage_l1": ("230.0", "V"),
+    "consumer_6_voltage_l2": ("231.0", "V"),
+    "consumer_6_voltage_l3": ("229.0", "V"),
+    "consumer_6_active": ("on", None),
     "consumer_6_status": ("Example state", None),
     "consumer_6_problem": ("off", None),
+    "consumer_6_error_message": ("Kein Fehler.", None),
     "vehicle_0_soc": ("50", "%"),
     "vehicle_0_range": ("210", "km"),
+    "vehicle_0_odometer": ("45210", "km"),
     "vehicle_0_problem": ("off", None),
+    "vehicle_0_error_message": ("Kein Fehler.", None),
     "io_0_digital_input_DI1": ("off", None),
     "io_0_digital_output_DO8": ("off", None),
     "io_0_analog_input_AI3": ("2500", None),
     "io_0_problem": ("off", None),
+    "io_0_error_message": ("Kein Fehler.", None),
 }
 
 
@@ -198,7 +238,7 @@ def test_specification() -> None:
         )
         base = "openWB/" if kind is None else f"openWB/{BRANCHES[kind]}/<id>/"
         for topic in description.topics:
-            if topic == "get/fault_str":
+            if topic == "get/fault_str" and topic != description.topics[0]:
                 # Section 7.9 says once for all kinds where the text comes from.
                 continue
             assert f"`{base}{topic}`" in row or f"`{topic}`" in row, description.key
@@ -207,7 +247,7 @@ def test_specification() -> None:
         if only_voltage:
             off = description.key.startswith("voltage")
         assert description.entity_registry_enabled_default is not off, description.key
-        condition = re.search(r"if `openWB/(\w+/config/configured)`", row)
+        condition = re.search(r"if `openWB/([\w/]+/configured)`", row)
         needed = description.condition.topic if description.condition else None
         assert needed == (condition[1] if condition else None)
 
@@ -224,15 +264,21 @@ def test_topics() -> None:
 async def test_energy_dashboard(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
-    """Energies can be added up although some start again at midnight."""
+    """Energies can be added up although some start again at midnight.
+
+    A forecast cannot: nobody has produced it yet.
+    """
     energies = [
         state
         for state in hass.states.async_all("sensor")
         if state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.ENERGY
     ]
+    forecasts = {entity_id(hass, f"pv_forecast_{day}") for day in ("today", "tomorrow")}
     assert energies
     for state in energies:
-        assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.TOTAL_INCREASING
+        assert state.attributes.get(ATTR_STATE_CLASS) == (
+            None if state.entity_id in forecasts else SensorStateClass.TOTAL_INCREASING
+        )
 
 
 @pytest.mark.usefixtures("all_entities_enabled")
@@ -246,6 +292,46 @@ async def test_energy_dashboard(
         ("vehicle/0/get/fault_state", "2", "vehicle_0_problem", "on"),
         ("chargepoint/2/get/plug_state", "false", "chargepoint_2_plugged_in", "off"),
         ("counter/3/get/imported", "0", "counter_3_imported_total", "0.0"),
+        ("consumer/6/get/charge_state", "false", "consumer_6_active", "off"),
+        ("system/ip_address", '"unknown"', "ip_address", STATE_UNKNOWN),
+        ("vehicle/0/get/odometer", "null", "vehicle_0_odometer", STATE_UNKNOWN),
+        # Prices can be negative.
+        (
+            "chargepoint/2/set/log",
+            '{"costs": -0.1}',
+            "chargepoint_2_charging_costs",
+            "-0.1",
+        ),
+        (
+            "chargepoint/2/set/log",
+            '{"soc_at_start": null}',
+            "chargepoint_2_soc_at_start",
+            STATE_UNKNOWN,
+        ),
+        (
+            "chargepoint/2/set/log",
+            '{"time_charged": null}',
+            "chargepoint_2_charging_time",
+            STATE_UNKNOWN,
+        ),
+        (
+            "chargepoint/2/set/log",
+            '{"charged_energy_by_source": {}}',
+            "chargepoint_2_charged_from_pv",
+            STATE_UNKNOWN,
+        ),
+        (
+            "chargepoint/2/set/log",
+            '{"charged_energy_by_source": null}',
+            "chargepoint_2_charged_from_pv",
+            STATE_UNKNOWN,
+        ),
+        (
+            "chargepoint/2/get/connected_vehicle/info",
+            '{"id": 1, "name": "Second car"}',
+            "chargepoint_2_vehicle_name",
+            "Second car",
+        ),
         *(
             (
                 "chargepoint/2/get/connected_vehicle/config",
@@ -296,7 +382,7 @@ async def test_problem_message(
     topic: str,
     name: str,
 ) -> None:
-    """The text of openWB explains the problem, whatever its length."""
+    """The text of openWB explains the problem, as an attribute and on its own."""
 
     def message() -> object:
         state = hass.states.get(entity_id(hass, f"{name}_problem") or "")
@@ -306,8 +392,54 @@ async def test_problem_message(
     assert message() == "Kein Fehler."
     broker.publish(f"openWB/{topic}/get/fault_str", '"Example fault"')
     assert message() == "Example fault"
+    assert state_of(hass, f"{name}_error_message") == "Example fault"
+    # The state of an entity has at most 255 characters.
+    broker.publish(f"openWB/{topic}/get/fault_str", json.dumps("ä" * 256))
+    assert message() == state_of(hass, f"{name}_error_message") == "ä" * 254 + "…"
     broker.publish(f"openWB/{topic}/get/fault_str", "")
     assert message() is None
+    assert state_of(hass, f"{name}_error_message") == STATE_UNKNOWN
+
+
+async def test_charging_time(
+    hass: HomeAssistant,
+    broker: FakeBroker,
+    loaded_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """While charging, openWB sends only when it began."""
+    now = dt_util.utcnow().timestamp()
+    freezer.move_to(dt_util.utc_from_timestamp(now))
+    for start, minutes in ((now - 600, "40.0"), (now + 5, "30.0"), (None, "30.0")):
+        log = {"time_charged": 1800, "timestamp_start_charging": start}
+        broker.publish("openWB/chargepoint/2/set/log", json.dumps(log))
+        assert state_of(hass, "chargepoint_2_charging_time") == minutes
+
+
+@pytest.mark.usefixtures("all_entities_enabled")
+async def test_miles(
+    hass: HomeAssistant,
+    broker: FakeBroker,
+    openwb: SimulatedOpenWB,
+    loaded_entry: MockConfigEntry,
+) -> None:
+    """The unit that is set in openWB is only a label there; values stay in km."""
+    broker.publish("openWB/general/range_unit", '"mi"')
+    topic = "chargepoint/2/get/connected_vehicle/soc"
+    openwb._set(topic, {**openwb.values[topic], "range_unit": "mi"})
+    await hass.async_block_till_done()
+    for name in (
+        "vehicle_0_range",
+        "vehicle_0_odometer",
+        "chargepoint_2_range_charged",
+    ):
+        state = hass.states.get(entity_id(hass, name) or "")
+        assert state is not None
+        value, unit = EXPECTED[name]
+        assert (state.state, state.attributes[ATTR_UNIT_OF_MEASUREMENT]) == (
+            value,
+            unit,
+        )
 
 
 @pytest.mark.usefixtures("all_entities_enabled")
@@ -359,5 +491,7 @@ async def test_unusable_values(
     ]
     assert len(states) > len(DESCRIPTIONS)
     assert {state.state for state in states} == {STATE_UNKNOWN}
-    # Asyncio complains if this test runs on a slow computer.
-    assert [r for r in caplog.records if r.name != "asyncio"] == []
+    # Asyncio complains if this test runs on a slow computer. That a charge template
+    # is unusable matters to the controls, see test_charge_template.py.
+    ignored = ("asyncio", "custom_components.openwb2.charge_template")
+    assert [r for r in caplog.records if r.name not in ignored] == []

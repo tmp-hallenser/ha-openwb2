@@ -22,7 +22,8 @@ class Role:
 
 
 _BATTERY = tuple(
-    f"general/chargemode_config/bat/{name}" for name in ("mode", "min_soc", "max_soc")
+    f"general/chargemode_config/bat/{name}"
+    for name in ("mode", "min_soc", "max_soc", "power_reserve", "power_reserve_active")
 )
 # What most roles for settings may read, so elements can appear without their own role
 _ELEMENTS = (
@@ -87,6 +88,10 @@ ROLES = {
             f"{_ACCESS}/VehicleConfiguration",
         ),
     ),
+    "electricity-price-access": Role(
+        read=("optional/ep/configured", "optional/ep/get/+")
+    ),
+    "forecast-configuration-access": Role(read=("optional/forecast/#",)),
     "support-access": Role(
         write=(_FETCH_VERSIONS,),
         read=(

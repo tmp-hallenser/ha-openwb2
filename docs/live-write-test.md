@@ -36,6 +36,7 @@ end it compares all settings with the backup.
 |---|---|---|
 | Battery priority | another mode | a battery exists, no vehicle is plugged in |
 | Battery minimum and maximum SoC | 1 % | the same |
+| Reserved charging power of the battery | 1 W, and on or off for a moment | the same |
 | Lock | locked for a moment | it is unlocked, no vehicle is plugged in |
 | Charge mode | `stop` for a moment | no vehicle is plugged in |
 | Current of a charge mode that is not in use | 1 A | always |

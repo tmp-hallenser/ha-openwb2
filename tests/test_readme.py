@@ -150,7 +150,7 @@ def test_entity_tables() -> None:
     ("old", "new"),
     [
         ("| Ladeleistung |", "| Leistung beim Laden |"),
-        ("| Frequency | sensor | no |", "| Frequency | sensor | yes |"),
+        ("| Imported today | sensor | yes |", "| Imported today | sensor | no |"),
         ("| Lädt | Charging | binary sensor | yes |  |\n", ""),
     ],
 )

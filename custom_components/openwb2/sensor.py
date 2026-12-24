@@ -20,26 +20,40 @@ from homeassistant.const import (
     UnitOfFrequency,
     UnitOfLength,
     UnitOfPower,
+    UnitOfTime,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.util import dt as dt_util
 
-from .elements import ElementKind
+from .elements import Element, ElementKind
 from .entity import (
     BATTERY_CONFIGURED,
+    FORECAST_CONFIGURED,
+    PRICES_CONFIGURED,
     PV_CONFIGURED,
     Condition,
     OpenWBEntity,
     OpenWBEntityDescription,
     async_add_described_entities,
 )
-from .hub import OpenWBConfigEntry
+from .hub import OpenWBConfigEntry, OpenWBHub
 from .io_actions import Limit
 from .limit import OpenWBLimitEntity, async_add_limit_entities
+from .prices import (
+    Prices,
+    current_price,
+    parse_prices,
+    price_at,
+    with_slot_before,
+)
 from .values import (
     Reader,
+    charging_time,
     connected_vehicle_soc,
     field,
+    ip_address,
     item,
     negated,
     number,
@@ -53,6 +67,10 @@ from .values import (
 
 # Values are pushed; entities never ask for them.
 PARALLEL_UPDATES = 0
+
+# openWB calculates in euro only. Home Assistant's Energy dashboard needs the code of
+# the currency, not its sign.
+EURO = "EUR"
 
 # The five modes that can be selected and two that openWB knows besides them
 ACTIVE_MODES = (
@@ -143,6 +161,7 @@ def _soc(
     topic: str = "get/soc",
     *,
     value: Reader[float] = number,
+    enabled: bool = True,
     condition: Condition | None = None,
 ) -> OpenWBSensorDescription:
     """Describe a state of charge."""
@@ -156,6 +175,7 @@ def _soc(
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
+        entity_registry_enabled_default=enabled,
     )
 
 
@@ -197,6 +217,66 @@ def _phase_values(
         )
 
 
+def _frequency(kind: ElementKind) -> OpenWBSensorDescription:
+    """Describe the frequency of the grid."""
+    return OpenWBSensorDescription(
+        key="frequency",
+        kind=kind,
+        topics=("get/frequency",),
+        value=number,
+        device_class=SensorDeviceClass.FREQUENCY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    )
+
+
+def _forecast(day: str) -> OpenWBSensorDescription:
+    """Describe the PV yield that openWB expects for a day.
+
+    It is no total: it goes up and down with the weather, so it has no statistics.
+    """
+    return OpenWBSensorDescription(
+        key=f"pv_forecast_{day}",
+        kind=None,
+        topics=(f"optional/forecast/get/{day}_kwh",),
+        value=number,
+        condition=FORECAST_CONFIGURED,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=1,
+    )
+
+
+def _error_messages() -> Iterator[OpenWBSensorDescription]:
+    """Describe the text that explains a problem, which every element has.
+
+    Without a problem it is openWB's own text for that, or a remark.
+    """
+    for kind in ElementKind:
+        yield OpenWBSensorDescription(
+            key="error_message",
+            kind=kind,
+            topics=("get/fault_str",),
+            value=text,
+            free_text=True,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+
+
+ELECTRICITY_PRICE = OpenWBSensorDescription(
+    key="electricity_price",
+    kind=None,
+    topics=("optional/ep/get/prices",),
+    value=current_price,
+    condition=PRICES_CONFIGURED,
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement=f"{EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+    suggested_display_precision=4,
+)
+
 HUB_SENSORS = (
     _power("home_consumption", None, "counter/set/home_consumption"),
     _energy("home_consumption_today", None, "counter/set/daily_yield_home_consumption"),
@@ -211,9 +291,46 @@ HUB_SENSORS = (
         condition=PV_CONFIGURED,
     ),
     _energy("pv_today", None, "pv/get/daily_exported", condition=PV_CONFIGURED),
+    _energy(
+        "pv_month",
+        None,
+        "pv/get/monthly_exported",
+        enabled=False,
+        condition=PV_CONFIGURED,
+    ),
+    _energy(
+        "pv_year",
+        None,
+        "pv/get/yearly_exported",
+        enabled=False,
+        condition=PV_CONFIGURED,
+    ),
     _energy("pv_total", None, "pv/get/exported", condition=PV_CONFIGURED),
+    _forecast("today"),
+    _forecast("tomorrow"),
     _power("battery_power_total", None, "bat/get/power", condition=BATTERY_CONFIGURED),
     _soc("battery_soc_total", None, "bat/get/soc", condition=BATTERY_CONFIGURED),
+    _energy(
+        "battery_charged_today",
+        None,
+        "bat/get/daily_imported",
+        condition=BATTERY_CONFIGURED,
+    ),
+    _energy(
+        "battery_discharged_today",
+        None,
+        "bat/get/daily_exported",
+        condition=BATTERY_CONFIGURED,
+    ),
+    ELECTRICITY_PRICE,
+    OpenWBSensorDescription(
+        key="ip_address",
+        kind=None,
+        topics=("system/ip_address",),
+        value=ip_address,
+        free_text=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 )
 
 CHARGEPOINT_SENSORS = (
@@ -221,6 +338,12 @@ CHARGEPOINT_SENSORS = (
     *_phase_values(ElementKind.CHARGEPOINT, enabled=True),
     _energy("charged_today", ElementKind.CHARGEPOINT, "get/daily_imported"),
     _energy("charged_total", ElementKind.CHARGEPOINT, "get/imported"),
+    _energy(
+        "discharged_today",
+        ElementKind.CHARGEPOINT,
+        "get/daily_exported",
+        enabled=False,
+    ),
     _energy("discharged_total", ElementKind.CHARGEPOINT, "get/exported", enabled=False),
     _energy(
         "charged_since_plugged",
@@ -239,8 +362,52 @@ CHARGEPOINT_SENSORS = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
         suggested_display_precision=0,
-        entity_registry_enabled_default=False,
     ),
+    *(
+        _energy(
+            f"charged_from_{name}",
+            ElementKind.CHARGEPOINT,
+            "set/log",
+            value=field("charged_energy_by_source", field(source, number)),
+        )
+        for name, source in (
+            ("grid", "grid"),
+            ("pv", "pv"),
+            ("battery", "bat"),
+            # Vehicles that discharge at another chargepoint
+            ("chargepoints", "cp"),
+        )
+    ),
+    OpenWBSensorDescription(
+        key="charging_costs",
+        kind=ElementKind.CHARGEPOINT,
+        topics=("set/log",),
+        value=field("costs", number),
+        device_class=SensorDeviceClass.MONETARY,
+        # No state class: Home Assistant allows only "total" for money, and would
+        # subtract the costs again when openWB starts at 0.
+        native_unit_of_measurement=EURO,
+        suggested_display_precision=2,
+    ),
+    OpenWBSensorDescription(
+        key="charging_time",
+        kind=ElementKind.CHARGEPOINT,
+        topics=("set/log",),
+        value=charging_time,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+    ),
+    _soc(
+        "soc_at_start",
+        ElementKind.CHARGEPOINT,
+        "set/log",
+        value=field("soc_at_start", number),
+        enabled=False,
+    ),
+    _frequency(ElementKind.CHARGEPOINT),
     OpenWBSensorDescription(
         key="phases_in_use",
         kind=ElementKind.CHARGEPOINT,
@@ -274,6 +441,22 @@ CHARGEPOINT_SENSORS = (
         device_class=SensorDeviceClass.ENUM,
         options=list(ACTIVE_MODES),
     ),
+    OpenWBSensorDescription(
+        key="vehicle_name",
+        kind=ElementKind.CHARGEPOINT,
+        topics=("get/connected_vehicle/info",),
+        value=field("name", text),
+        free_text=True,
+    ),
+    OpenWBSensorDescription(
+        key="charge_template_name",
+        kind=ElementKind.CHARGEPOINT,
+        topics=("set/charge_template",),
+        value=field("name", text),
+        free_text=True,
+        # Nearly always the one that is selected for the vehicle
+        entity_registry_enabled_default=False,
+    ),
     _soc(
         "vehicle_soc",
         ElementKind.CHARGEPOINT,
@@ -297,18 +480,7 @@ COUNTER_SENSORS = (
     # Negative is export
     _power("power", ElementKind.COUNTER),
     *_phase_values(ElementKind.COUNTER, enabled=False),
-    OpenWBSensorDescription(
-        key="frequency",
-        kind=ElementKind.COUNTER,
-        topics=("get/frequency",),
-        value=number,
-        device_class=SensorDeviceClass.FREQUENCY,
-        state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=UnitOfFrequency.HERTZ,
-        suggested_display_precision=2,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
-    ),
+    _frequency(ElementKind.COUNTER),
     _energy("imported_today", ElementKind.COUNTER, "get/daily_imported"),
     _energy("exported_today", ElementKind.COUNTER, "get/daily_exported"),
     _energy("imported_total", ElementKind.COUNTER, "get/imported"),
@@ -340,8 +512,10 @@ INVERTER_SENSORS = (
 
 CONSUMER_SENSORS = (
     _power("power", ElementKind.CONSUMER),
+    *_phase_values(ElementKind.CONSUMER, enabled=False),
     _energy("consumed_today", ElementKind.CONSUMER, "get/daily_imported"),
     _energy("consumed_total", ElementKind.CONSUMER, "get/imported"),
+    _energy("exported_total", ElementKind.CONSUMER, "get/exported", enabled=False),
     OpenWBSensorDescription(
         key="status",
         kind=ElementKind.CONSUMER,
@@ -362,6 +536,18 @@ VEHICLE_SENSORS = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
         suggested_display_precision=0,
+    ),
+    OpenWBSensorDescription(
+        key="odometer",
+        kind=ElementKind.VEHICLE,
+        topics=("get/odometer",),
+        value=number,
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_display_precision=0,
+        # Most vehicle modules of openWB do not know it.
+        entity_registry_enabled_default=False,
     ),
     OpenWBSensorDescription(
         key="soc_updated",
@@ -398,6 +584,7 @@ SENSORS: tuple[OpenWBSensorDescription, ...] = (
     *CONSUMER_SENSORS,
     *VEHICLE_SENSORS,
     *IO_SENSORS,
+    *_error_messages(),
 )
 
 LIMITED_SINCE = OpenWBSensorDescription(
@@ -422,6 +609,56 @@ class OpenWBSensor(OpenWBEntity, SensorEntity):
         )
 
 
+class OpenWBElectricityPrice(OpenWBSensor):
+    """The price of the current time slot. It changes without a new message."""
+
+    _cancel_timer: CALLBACK_TYPE | None = None
+
+    def __init__(
+        self,
+        hub: OpenWBHub,
+        description: OpenWBSensorDescription,
+        element: Element | None,
+    ) -> None:
+        """Begin without prices."""
+        super().__init__(hub, description, element)
+        self._prices: Prices = {}
+
+    @override
+    def _process(self, topic: str, payload: str) -> None:
+        prices = read_or_unknown(parse_prices, payload) or {}
+        self._prices = with_slot_before(prices, self._prices)
+        self._calculate()
+
+    @callback
+    def _calculate(self) -> None:
+        """Find the current price and wait until the next one."""
+        self._stop_timer()
+        price, change = price_at(self._prices, dt_util.utcnow().timestamp())
+        self._attr_native_value = price
+        if change is not None:
+            self._cancel_timer = async_track_point_in_utc_time(
+                self.hass, self._changed, dt_util.utc_from_timestamp(change)
+            )
+
+    @callback
+    def _changed(self, _now: datetime) -> None:
+        self._cancel_timer = None
+        self._calculate()
+        self.async_write_ha_state()
+
+    @callback
+    def _stop_timer(self) -> None:
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        self._stop_timer()
+        await super().async_will_remove_from_hass()
+
+
 class OpenWBLimitedSince(OpenWBLimitEntity, SensorEntity):
     """Since when a signal at an I/O device limits consumption."""
 
@@ -433,13 +670,22 @@ class OpenWBLimitedSince(OpenWBLimitEntity, SensorEntity):
         self._attr_native_value = limit.since if limit else None
 
 
+def _create(
+    hub: OpenWBHub, description: OpenWBSensorDescription, element: Element | None
+) -> OpenWBSensor:
+    """Create the entity for a description."""
+    if description is ELECTRICITY_PRICE:
+        return OpenWBElectricityPrice(hub, description, element)
+    return OpenWBSensor(hub, description, element)
+
+
 async def async_setup_entry(
     _hass: HomeAssistant,
     entry: OpenWBConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add the sensors."""
-    async_add_described_entities(entry, async_add_entities, SENSORS, OpenWBSensor)
+    async_add_described_entities(entry, async_add_entities, SENSORS, _create)
     async_add_limit_entities(
         entry, async_add_entities, (LIMITED_SINCE,), OpenWBLimitedSince
     )

@@ -16,12 +16,15 @@ from custom_components.openwb2.connection import topic_matches
 SERIAL_NUMBER = "sim00001"
 MAC_ADDRESS = "00:00:5e:00:53:01"  # reserved for documentation
 
+IP_ADDRESS = "192.0.2.10"  # reserved for documentation
+
 # What openWB sends to a client without a login while user management is active
 ANONYMOUS_TOPICS = (
     "system/version",
     "system/time",
     "system/serial_number",
     "system/mac_address",
+    "system/ip_address",
     "system/security/user_management_active",
     "system/current_branch",
     "system/current_commit",
@@ -156,6 +159,12 @@ def charge_template(template_id: int, name: str) -> dict[str, Any]:
     }
 
 
+def example_prices() -> dict[str, float]:
+    """Return the price in €/Wh of each hour from now on, by the time it begins."""
+    hour = int(time.time()) // 3600 * 3600
+    return {str(hour + index * 3600): 0.000285 for index in range(24)}
+
+
 class SimulatedOpenWB:
     """Holds the state of an openWB and publishes every change."""
 
@@ -201,6 +210,7 @@ class SimulatedOpenWB:
             "system/version": version,
             "system/serial_number": serial_number,
             "system/mac_address": mac_address,
+            "system/ip_address": IP_ADDRESS,
             "system/security/user_management_active": user_management,
             **{f"system/security/access/{area}": True for area in AREAS},
             "system/current_branch": "Release",
@@ -210,6 +220,8 @@ class SimulatedOpenWB:
             "general/chargemode_config/bat/mode": "ev_mode",
             "general/chargemode_config/bat/min_soc": 20,
             "general/chargemode_config/bat/max_soc": 80,
+            "general/chargemode_config/bat/power_reserve": 2000,
+            "general/chargemode_config/bat/power_reserve_active": False,
             "counter/get/hierarchy": [],
             "counter/set/home_consumption": 420,
             "counter/set/daily_yield_home_consumption": 5100,
@@ -218,10 +230,19 @@ class SimulatedOpenWB:
             "pv/config/configured": True,
             "pv/get/power": -3200,
             "pv/get/daily_exported": 9800,
+            "pv/get/monthly_exported": 210000,
+            "pv/get/yearly_exported": 5100000,
             "pv/get/exported": 7400000,
             "bat/config/configured": True,
             "bat/get/power": 800,
             "bat/get/soc": 63,
+            "bat/get/daily_imported": 3000,
+            "bat/get/daily_exported": 1200,
+            "optional/ep/configured": True,
+            "optional/ep/get/prices": example_prices(),
+            "optional/forecast/configured": True,
+            "optional/forecast/get/today_kwh": 18.4,
+            "optional/forecast/get/tomorrow_kwh": 23.75,
         }
         for topic, value in values.items():
             self._set(topic, value)
@@ -433,6 +454,8 @@ class SimulatedOpenWB:
                 },
                 "get/soc": 50,
                 "get/range": 210,
+                # Many vehicle modules do not know it.
+                "get/odometer": 45210 if manual else None,
                 "get/soc_timestamp": time.time(),
                 "get/force_soc_update": False,
                 "get/fault_state": 0,
@@ -643,6 +666,12 @@ class SimulatedOpenWB:
             case ["general", "chargemode_config", "bat", "min_soc" | "max_soc"]:
                 if _is_int(value) and 0 <= value <= 100:
                     self._set(relative, value)
+            case ["general", "chargemode_config", "bat", "power_reserve"]:
+                if (_is_int(value) or isinstance(value, float)) and value >= 0:
+                    self._set(relative, value)
+            case ["general", "chargemode_config", "bat", "power_reserve_active"]:
+                if isinstance(value, bool):
+                    self._set(relative, value)
             case ["command", _, "todo", command]:
                 self._command(command, value)
             case ["vehicle", vehicle, *rest] if self._exists(f"vehicle/{vehicle}/name"):
@@ -718,7 +747,9 @@ def _element_values(kind: str) -> dict[str, Any]:
                 "get/voltages": [230.0, 231.0, 229.0],
                 "get/daily_imported": 4200,
                 "get/imported": 1500000,
+                "get/daily_exported": 300,
                 "get/exported": 12000,
+                "get/frequency": 50.01,
                 "get/phases_in_use": 3,
                 "get/state_str": "Example status",
                 "get/rfid": None,
@@ -728,7 +759,14 @@ def _element_values(kind: str) -> dict[str, Any]:
                 "set/current": 10,
                 "set/manual_lock": False,
                 "set/log": {
+                    "charged_energy_by_source": {
+                        "bat": 500,
+                        "cp": 0,
+                        "grid": 700,
+                        "pv": 2300,
+                    },
                     "chargemode_log_entry": "pv_charging",
+                    "costs": 0.4321,
                     "ev": 0,
                     "exported_since_plugged": 0,
                     "imported_at_plugtime": 1496500,
@@ -736,6 +774,10 @@ def _element_values(kind: str) -> dict[str, Any]:
                     "imported_since_plugged": 3500,
                     "range_charged": 20.6,
                     "rfid": None,
+                    "soc_at_start": 44,
+                    # Only what was charged before the last pause
+                    "time_charged": 1800,
+                    "timestamp_start_charging": None,
                 },
             }
         case "counter":
@@ -774,6 +816,11 @@ def _element_values(kind: str) -> dict[str, Any]:
             return {
                 **fault,
                 "get/power": 350,
+                "get/powers": [350.0, 0.0, 0.0],
+                "get/currents": [1.5, 0.0, 0.0],
+                "get/voltages": [230.0, 231.0, 229.0],
+                "get/charge_state": True,
+                "get/exported": 0,
                 "get/daily_imported": 1700,
                 "get/imported": 640000,
                 "get/state_str": "Example state",

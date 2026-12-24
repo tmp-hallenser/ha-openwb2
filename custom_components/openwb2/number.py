@@ -23,7 +23,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .charge_template import PLAN, TemplatePath
-from .commands import HIGHEST_GRID_POWER, LOWEST_GRID_POWER
+from .commands import HIGHEST_GRID_POWER, HIGHEST_RESERVED_POWER, LOWEST_GRID_POWER
 from .const import DOMAIN, LOWER_CURRENT_LIMIT
 from .control import TEMPLATE_TOPIC, OpenWBControl, OpenWBControlDescription
 from .elements import Element, ElementKind
@@ -134,6 +134,20 @@ def _battery_soc(name: str) -> OpenWBNumberDescription:
 NUMBERS = (
     _battery_soc("min_soc"),
     _battery_soc("max_soc"),
+    OpenWBNumberDescription(
+        key="battery_power_reserve",
+        kind=None,
+        topics=("general/chargemode_config/bat/power_reserve",),
+        command="general/chargemode_config/bat/power_reserve",
+        device_class=NumberDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        native_min_value=0,
+        native_max_value=HIGHEST_RESERVED_POWER,
+        native_step=1,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+    ),
     _current("instant_current", ("chargemode", "instant_charging", "current")),
     _current(
         "pv_min_current",

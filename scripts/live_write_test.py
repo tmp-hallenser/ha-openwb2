@@ -47,6 +47,7 @@ from custom_components.openwb2.charge_template import (  # noqa: E402 - needs th
 )
 from custom_components.openwb2.commands import (  # noqa: E402 - needs the path above
     BATTERY_MODES,
+    HIGHEST_RESERVED_POWER,
     LOWEST_GRID_POWER,
 )
 from custom_components.openwb2.connection import (  # noqa: E402 - needs the path above
@@ -92,6 +93,8 @@ TOPICS = (
     f"{BATTERY}/mode",
     f"{BATTERY}/min_soc",
     f"{BATTERY}/max_soc",
+    f"{BATTERY}/power_reserve",
+    f"{BATTERY}/power_reserve_active",
     "bat/config/configured",
     "chargepoint/+/config",
     "chargepoint/+/get/charge_state",
@@ -291,6 +294,14 @@ def plan(openwb: OpenWB, options: Options) -> list[Step]:
             if isinstance(soc, int) and is_whole(soc, 0, 100):
                 new = soc - 1 if soc else 1
                 add(f"battery {name}", f"{BATTERY}/{name}", {(): new}, "")
+        power = openwb.get(f"{BATTERY}/power_reserve")
+        if isinstance(power, int) and is_whole(power, 0, HIGHEST_RESERVED_POWER):
+            new = power - 1 if power else 1
+            add("battery reserved power", f"{BATTERY}/power_reserve", {(): new}, "")
+        active = openwb.get(f"{BATTERY}/power_reserve_active")
+        if isinstance(active, bool):
+            topic = f"{BATTERY}/power_reserve_active"
+            add("battery power reserve on or off", topic, {(): not active}, "")
     for number, base in enumerate(bases, 1):
         _plan_chargepoint(openwb, base, f"chargepoint no. {number}", add)
     if options.grid_power:

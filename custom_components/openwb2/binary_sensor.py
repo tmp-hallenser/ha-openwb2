@@ -72,6 +72,13 @@ BINARY_SENSORS: tuple[OpenWBBinarySensorDescription, ...] = (
         device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
     ),
     OpenWBBinarySensorDescription(
+        key="active",
+        kind=ElementKind.CONSUMER,
+        topics=("get/charge_state",),
+        value=boolean,
+        device_class=BinarySensorDeviceClass.RUNNING,
+    ),
+    OpenWBBinarySensorDescription(
         key="digital_input",
         kind=ElementKind.IO,
         topics=("get/digital_input",),
