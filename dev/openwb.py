@@ -29,6 +29,8 @@ ANONYMOUS_TOPICS = (
     "system/update_in_progress",
     "system/boot_done",
     "counter/get/hierarchy",
+    "vehicle/+/name",
+    "vehicle/+/color",
 )
 
 # The areas of the settings that matter here. openWB says so to everyone who has the

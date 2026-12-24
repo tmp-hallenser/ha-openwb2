@@ -3,6 +3,12 @@
 Versions are `<openWB major>.<openWB minor>.<ours>`: 2.4.x is made for openWB
 software 2.4.
 
+## 2.4.0-alpha.2 (2026-12-24)
+
+- Setup asks for the login whenever openWB requires one. openWB shows the names of vehicles
+  even without a login, so it was skipped as soon as there was a vehicle. If you set up
+  openWB2 without a login, Home Assistant asks for it after the update.
+
 ## 2.4.0-alpha.1 (2026-12-24)
 
 The first version, for trying it out. Most controls were tested only with a simulated openWB;

@@ -31,6 +31,7 @@ from custom_components.openwb2.commands import COMMANDS
 from custom_components.openwb2.connection import Message
 from custom_components.openwb2.const import DOMAIN
 from custom_components.openwb2.discovery import async_look_at
+from custom_components.openwb2.elements import ElementKind
 from custom_components.openwb2.hub import OpenWBHub
 from dev.broker import HOST, Broker
 from dev.openwb import (
@@ -379,7 +380,8 @@ async def test_missing_rights(hass: HomeAssistant) -> None:
         entry, hub = await created(
             hass, await submit(hass, result, {"next_step_id": "accept_missing"})
         )
-        await until(lambda: hub.available and len(hub.elements) == 3)
+        # Everyone may read the names of the vehicles, so there is a second one.
+        await until(lambda: hub.available and len(hub.elements) == 4)
         assert hub.connection.mqtt_version == "5"
         await until(lambda: state_of(hass, "chargepoint_2_eco_current") == "10")
         assert hub.areas == set()
@@ -565,7 +567,8 @@ async def test_look_at_a_discovered_address(hass: HomeAssistant) -> None:
         assert found is not None
         assert found.certificate is not None
         assert found.probe.identities == [SERIAL_NUMBER, MAC_ADDRESS.lower()]
-        assert found.probe.elements == {}
+        assert {key.kind for key in found.probe.elements} == {ElementKind.VEHICLE}
+        assert found.probe.login_required
     with patch("custom_components.openwb2.discovery.PORT_TLS", broker.tls_port):
         assert await async_look_at(HOST) is None
 

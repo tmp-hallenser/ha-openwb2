@@ -9,5 +9,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/tmp-hallenser/ha-openwb2/issues",
   "requirements": ["aiomqtt==2.5.1"],
-  "version": "2.4.0-alpha.1"
+  "version": "2.4.0-alpha.2"
 }

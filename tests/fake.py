@@ -171,7 +171,9 @@ class FakeConnection(BaseConnection):
             and (
                 self._settings.username is not None
                 or allowed is None
-                or relative in allowed
+                or any(
+                    topic_matches(topic_filter, relative) for topic_filter in allowed
+                )
             )
         ):
             self._subscriptions.dispatch(Message(relative, payload, retain))

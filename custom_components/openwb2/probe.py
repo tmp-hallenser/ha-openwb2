@@ -21,6 +21,7 @@ from .elements import (
     ELEMENT_TOPICS,
     Element,
     ElementKey,
+    ElementKind,
     parse_element,
     parse_hierarchy,
     parse_payload,
@@ -78,12 +79,14 @@ class ProbeResult:
     def login_required(self) -> bool:
         """Return whether a client without a login lacks one.
 
-        With active user management, openWB sends no elements to such a client.
-        Behind a bridge, user management says nothing about the user's own
-        broker; if elements arrive there, a login would not help.
+        With active user management, openWB sends such a client no elements except
+        the names of the vehicles. Behind a bridge, user management says nothing
+        about the user's own broker; if others arrive there, a login would not help.
         """
         user_management = parse_payload(self.values.get(TOPIC_USER_MANAGEMENT, ""))
-        return user_management is True and not self.elements
+        return user_management is True and all(
+            key.kind is ElementKind.VEHICLE for key in self.elements
+        )
 
     @property
     def missing_topics(self) -> list[str]:

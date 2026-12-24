@@ -107,12 +107,12 @@ openWB can require a login, and port 1883 can be switched off. With user
 management active, an anonymous client can still connect, and every subscription is
 accepted, but only a few topics arrive: among ours `openWB/system/version`,
 `openWB/system/time`, the serial number, the MAC address,
-`openWB/system/security/user_management_active` and
-`openWB/counter/get/hierarchy`. **Missing rights are silent for reading.** For writing,
+`openWB/system/security/user_management_active`,
+`openWB/counter/get/hierarchy`, and the names and colours of the vehicles. **Missing rights are silent for reading.** For writing,
 openWB's broker answers "not authorized", but only with MQTT 5 and QoS 1.
 
 - The setup reads `openWB/system/security/user_management_active` and asks for
-  a login only if it is true and no elements arrive. Behind a bridge the topic
+  a login only if it is true and no elements except vehicles arrive. Behind a bridge the topic
   describes openWB, not the user's own broker.
 - It compares the hierarchy with the topics that arrive, and names elements the
   user may not read.
