@@ -8,9 +8,6 @@ software 2.4.
 The new controls, and the values of batteries and consumers, the electricity price and the PV forecast were
 tested only with a simulated openWB.
 
-- Setup asks for the login whenever openWB requires one. openWB shows the names of vehicles
-  even without a login, so it was skipped as soon as there was a vehicle. If you set up
-  openWB2 without a login, Home Assistant asks for it after the update.
 - New for chargepoints: costs, charging time, energy from grid, PV, battery and other chargepoints,
   and the name of the assigned vehicle. Off by default: state of charge at start, frequency,
   discharged today and the name of the charge template in use. openWB starts costs, time and
@@ -28,6 +25,12 @@ tested only with a simulated openWB.
   off until you enable it in the settings of the entity.
 - If you use a bridge, add the new topics from the
   [README](README.md#your-own-mqtt-broker-with-a-bridge).
+
+## 2.4.0-alpha.2 (2026-12-24)
+
+- Setup asks for the login whenever openWB requires one. openWB shows the names of vehicles
+  even without a login, so it was skipped as soon as there was a vehicle. If you set up
+  openWB2 without a login, Home Assistant asks for it after the update.
 
 ## 2.4.0-alpha.1 (2026-12-24)
 
