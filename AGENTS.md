@@ -75,6 +75,9 @@ nothing needs to change, say so. Do the same for `docs/llm-setup.md` and `CHANGE
   owner's agreement for that one test; before changing settings, also a backup, and a
   restore afterwards.
 - Do not push, publish or post anything unless asked to.
+- **Never push to `main`**, not even a small fix or a release. Every change goes on a branch of its
+  own and into `main` through a pull request, after all checks on GitHub have passed. The
+  maintainer merges it. Tags are set only on commits that are on `main`.
 - The integration is called "openWB2"; the device of openWB itself "openWB".
   "openWB" is someone else's product name: write "unofficial" in public texts
   and do not use openWB's logo.
