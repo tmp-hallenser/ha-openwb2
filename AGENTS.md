@@ -24,6 +24,7 @@ Read what fits the task **before** you change anything:
 | Mark a rule in `quality_scale.yaml` as done | `.claude/skills/ha-quality-scale-verify/SKILL.md` |
 | Tests with a real openWB | `docs/live-tests.md`, and `docs/live-write-test.md` before writing |
 | The simulated openWB | `dev/README.md` |
+| A new version of openWB | [When openWB releases a new version](#when-openwb-releases-a-new-version) |
 | Releases and GitHub settings | `docs/maintainer.md` |
 
 If they disagree, `SPEC.md` wins, then this file, then the others. The skills are plain
@@ -146,6 +147,45 @@ nothing needs to change, say so. Do the same for `docs/llm-setup.md` and `CHANGE
 | `issues.py`, `repairs.py` | Repair notices and their dialog |
 
 `scripts/draw_icon.py` draws the icon in `custom_components/openwb2/brand/`.
+
+## When openWB releases a new version
+
+Find out what has changed in its MQTT interface **before** you change code or raise
+`TESTED_VERSION` in `const.py`. Compare with the version named at the top of SPEC section 12.
+
+1. **Changelog:** the [release on GitHub](https://github.com/openWB/core/releases) links to it
+   in openWB's wiki. Read the entries of every version in between, not only of the newest one.
+2. **Documentation:** the page *API* of that version in the wiki, for example
+   [2.4.x](https://wiki.openwb.de/doku.php?id=openwb:vc:2.4.x:api). It does not list all
+   topics, so it is not enough on its own.
+3. **Source:** compare the tags, `https://github.com/openWB/core/compare/<old>...<new>`. The
+   changelog often does not mention changed topics. Always look at the changes of these files:
+
+   | File in openWB core | Tells |
+   |---|---|
+   | `data/config/mosquitto/local/openwb_local.conf` | Which topics are forwarded to the outside, and which can be set from there |
+   | `data/config/mosquitto/public/role-templates.json`, `default-dynamic-security.json` | Roles and what they may read and write |
+   | `packages/helpermodules/update_config.py` | All valid topics, and how old settings are converted: renamed topics, changed units and structures |
+   | `packages/helpermodules/setdata.py` | Which values openWB accepts |
+   | `packages/helpermodules/command.py` | Commands |
+   | `packages/control/` | Meaning, unit and sign of the values, and the content of the charge template |
+
+4. **Commits:** if a difference is unclear, or the comparison is too long for GitHub to show in
+   full, read the commits that changed the file, and their pull requests.
+
+Look for topics that are new, renamed, removed or no longer forwarded, and for changed types,
+units, ranges, signs, choices, roles and fields of the charge template. Then:
+
+- Report every difference that concerns the integration, with its source, and what you could not
+  find out. Propose new entities; do not add them unasked.
+- Run `make topics`. It finds only topics that are no longer forwarded, not new topics or changed
+  values, and it reads openWB's `master` branch, which can be ahead of the release.
+- Adapt the integration, SPEC (sections 4, 7, 8 and 12), the simulated openWB and its roles in
+  `dev/`, the tests and the README.
+- Raise `TESTED_VERSION` only after `make live-read` has passed on a real openWB with the new
+  version, which the maintainer has to ask for. Until then, users see that it is untested.
+
+Only look up facts there: copy no code or texts (see [Never](#never)).
 
 ## Quality
 
