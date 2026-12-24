@@ -196,6 +196,9 @@ async def test_only_enabled_entities_subscribe(
         "chargepoint/2/get/voltages",
         "counter/1/get/powers",
         "vehicle/0/get/soc_timestamp",
+        "vehicle/0/get/odometer",
+        "chargepoint/2/get/frequency",
+        "general/chargemode_config/bat/power_reserve",
     ):
         assert unwanted not in topics
 
@@ -208,6 +211,8 @@ async def test_only_enabled_entities_subscribe(
         "counter/get/hierarchy",
         "pv/config/configured",
         "bat/config/configured",
+        "optional/ep/configured",
+        "optional/forecast/configured",
         "general/temporary_charge_templates_active",
         "vehicle/+/charge_template",
         "vehicle/template/charge_template/+",

@@ -1,4 +1,4 @@
-"""Switches (SPEC.md, sections 7.3, 7.4 and 7.11)."""
+"""Switches (SPEC.md, sections 7.1, 7.3, 7.4 and 7.11)."""
 
 from dataclasses import dataclass
 from typing import Any, override
@@ -31,6 +31,15 @@ class OpenWBSwitchDescription(OpenWBControlDescription, SwitchEntityDescription)
 
 
 SWITCHES = (
+    OpenWBSwitchDescription(
+        key="battery_power_reserve_active",
+        kind=None,
+        topics=("general/chargemode_config/bat/power_reserve_active",),
+        command="general/chargemode_config/bat/power_reserve_active",
+        value=boolean,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+    ),
     OpenWBSwitchDescription(
         key="time_charging",
         kind=ElementKind.CHARGEPOINT,

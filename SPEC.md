@@ -1,6 +1,6 @@
 # ha-openwb2: specification
 
-Draft 5, 2026-12-23. Based on openWB core **2.4.0** (source code), read-only
+Draft 6, 2026-12-24. Based on openWB core **2.4.0** (source code), read-only
 checks of its behaviour, and the Home Assistant developer documentation.
 Section 12 lists what was checked and what was not.
 
@@ -106,7 +106,7 @@ follow later.
 openWB can require a login, and port 1883 can be switched off. With user
 management active, an anonymous client can still connect, and every subscription is
 accepted, but only a few topics arrive: among ours `openWB/system/version`,
-`openWB/system/time`, the serial number, the MAC address,
+`openWB/system/time`, the serial number, the MAC address, the IP address,
 `openWB/system/security/user_management_active`,
 `openWB/counter/get/hierarchy`, and the names and colours of the vehicles. **Missing rights are silent for reading.** For writing,
 openWB's broker answers "not authorized", but only with MQTT 5 and QoS 1.
@@ -142,8 +142,10 @@ openWB's broker answers "not authorized", but only with MQTT 5 and QoS 1.
 | Whether a signal limits consumption | `io-action-<id>-access` |
 | Totals | `chargepoint-sum-access`, `inverter-sum-access`, `bat-sum-access`, `home-consumption-access` |
 | Maximum grid power | `load-management-configuration-access` |
-| Battery mode and its SoC limits | `active-bat-control-configuration-access` |
+| Battery mode, its SoC limits and the reserved charging power | `active-bat-control-configuration-access` |
 | Whether template changes are temporary (only matters if chargepoints share a template) | `general-configuration-access` |
+| Current electricity price | `electricity-price-access` |
+| PV forecast | `forecast-configuration-access`, which also allows changing the provider |
 | Charge template of a vehicle | `vehicle-configuration-access`, for reading the names and for writing |
 | Searching for updates | `support-access` or `system-configuration-access` |
 | Version numbers of updates, and installing one | `system-configuration-access` |
@@ -295,11 +297,24 @@ are relative to the element unless they start with `openWB/`.
 | `charged_total` | sensor | `openWB/chargepoint/get/imported` | Wh |
 | `pv_power_total` | sensor | `openWB/pv/get/power` | see 7.9, if `openWB/pv/config/configured` |
 | `pv_today`, `pv_total` | sensor | `openWB/pv/get/daily_exported`, `openWB/pv/get/exported` | Wh, if `openWB/pv/config/configured` |
+| `pv_month`, `pv_year` | sensor | `openWB/pv/get/monthly_exported`, `openWB/pv/get/yearly_exported` | Wh, off, if `openWB/pv/config/configured` |
+| `pv_forecast_today`, `pv_forecast_tomorrow` | sensor | `openWB/optional/forecast/get/today_kwh`, `openWB/optional/forecast/get/tomorrow_kwh` | kWh, see 7.9, if `openWB/optional/forecast/configured` |
 | `battery_power_total`, `battery_soc_total` | sensor | `openWB/bat/get/power`, `openWB/bat/get/soc` | if `openWB/bat/config/configured` |
+| `battery_charged_today`, `battery_discharged_today` | sensor | `openWB/bat/get/daily_imported`, `openWB/bat/get/daily_exported` | Wh, if `openWB/bat/config/configured` |
+| `electricity_price` | sensor | `openWB/optional/ep/get/prices` | EUR/kWh, see 7.9, if `openWB/optional/ep/configured` |
+| `ip_address` | sensor (diagnostic) | `openWB/system/ip_address` | "unknown" means unknown; never in the diagnostics |
 | `version` | device info | `openWB/system/version` | |
 | `battery_mode` | select | `openWB/general/chargemode_config/bat/mode` | `ev_mode`, `bat_mode`, `min_soc_bat_mode` |
 | `battery_min_soc` | number | `openWB/general/chargemode_config/bat/min_soc` | 0 to 100 %, off |
 | `battery_max_soc` | number | `openWB/general/chargemode_config/bat/max_soc` | 0 to 100 %, off |
+| `battery_power_reserve` | number | `openWB/general/chargemode_config/bat/power_reserve` | 0 to 100000 W, whole numbers, off |
+| `battery_power_reserve_active` | switch | `openWB/general/chargemode_config/bat/power_reserve_active` | off |
+
+**Reserved charging power** matters only in the battery mode `min_soc_bat_mode`, and only while
+the battery is below its minimum SoC and not discharging. If it is active, openWB keeps just this
+power for the battery and gives the rest of the surplus to the vehicles. If not, the battery gets
+everything. openWB accepts any number from 0 and has no upper limit; 100000 W is ours. Its web
+interface warns against a value above what the battery can take.
 
 ### 7.2 Chargepoint: values
 
@@ -310,18 +325,40 @@ Base `openWB/chargepoint/<id>/`.
 | `charging_power` | sensor | `get/power` | W |
 | `power_l1..3`, `current_l1..3`, `voltage_l1..3` | sensor | `get/powers`, `get/currents`, `get/voltages` | lists; voltage off |
 | `charged_today`, `charged_total` | sensor | `get/daily_imported`, `get/imported` | Wh |
-| `discharged_total` | sensor | `get/exported` | off |
+| `discharged_today`, `discharged_total` | sensor | `get/daily_exported`, `get/exported` | Wh, off |
 | `charged_since_plugged` | sensor | `set/log` → `imported_since_plugged` | Wh |
-| `range_charged` | sensor | `set/log` → `range_charged` | off |
+| `range_charged` | sensor | `set/log` → `range_charged` | km, see "One charge" below |
+| `charged_from_grid`, `charged_from_pv`, `charged_from_battery`, `charged_from_chargepoints` | sensor | `set/log` → `charged_energy_by_source` → `grid`, `pv`, `bat`, `cp` | Wh, see below |
+| `charging_costs` | sensor | `set/log` → `costs` | EUR, see below |
+| `charging_time` | sensor | `set/log` → `time_charged`, `timestamp_start_charging` | seconds, see below |
+| `soc_at_start` | sensor | `set/log` → `soc_at_start` | %, off, see below |
+| `frequency` | sensor | `get/frequency` | off, diagnostic |
 | `phases_in_use` | sensor | `get/phases_in_use` | 0 to 3; most chargepoints keep the last number while idle |
 | `target_current` | sensor | `set/current` | A |
 | `status` | sensor | `get/state_str` | text by openWB, German |
 | `active_mode` | sensor (enum) | `get/connected_vehicle/config` → `chargemode` | mode reported by openWB; besides the selectable modes also `time_charging` and `bidi_charging` |
+| `vehicle_name` | sensor | `get/connected_vehicle/info` → `name` | never in the diagnostics |
+| `charge_template_name` | sensor | `set/charge_template` → `name` | off, because it is nearly always the `charge_template` of the vehicle; never in the diagnostics |
 | `vehicle_soc` | sensor | `get/connected_vehicle/soc` → `soc` | % |
 | `rfid` | sensor | `set/rfid` | off, personal data; the tag in use (`get/rfid` only holds a fresh scan) |
 | `plugged_in` | binary sensor | `get/plug_state` | |
 | `charging` | binary sensor | `get/charge_state` | |
 | `problem` | binary sensor | `get/fault_state` | on if not 0; text from `get/fault_str` |
+| `error_message` | sensor (diagnostic) | `get/fault_str` | see 7.9 |
+
+**One charge.** `set/log` holds what openWB later writes into its charge log.
+
+- `imported_since_plugged` counts since the vehicle was plugged in.
+- Range, costs, time and energy by source count since plugging in **or since the last change of
+  the charge mode** during a charge: openWB then closes the entry in its log and starts at 0. They
+  stay after charging and start again at 0 when the vehicle is unplugged.
+- openWB calculates costs and energy by source only every 5 minutes and at the end of the charge.
+- `cp` is energy from vehicles that discharge at other chargepoints.
+- Costs are in euro; openWB knows no other currency. They can be negative and have no state class:
+  Home Assistant allows only `total` for money, and would subtract the costs at each new start.
+- openWB adds to `time_charged` only when charging pauses or ends. While
+  `timestamp_start_charging` is set, the time since then is added, as openWB does it for its log.
+- `soc_at_start` is `null` until a vehicle with a SoC module has sent a value after plugging in.
 
 ### 7.3 Chargepoint: controls
 
@@ -403,6 +440,7 @@ Base `openWB/counter/<id>/`.
 | `imported_today`, `exported_today` | sensor | `get/daily_imported`, `get/daily_exported` | Wh |
 | `imported_total`, `exported_total` | sensor | `get/imported`, `get/exported` | Wh |
 | `problem` | binary sensor | `get/fault_state`, `get/fault_str` | |
+| `error_message` | sensor (diagnostic) | `get/fault_str` | see 7.9 |
 | `max_total_power` | number (config) | `config/max_total_power` | grid meter only |
 
 **Maximum grid power** is the feature requested in issue 106 of the original
@@ -421,22 +459,30 @@ integration does not touch.
 | Battery | `charged_today`, `discharged_today` | sensor | `openWB/bat/<id>/get/daily_imported`, `openWB/bat/<id>/get/daily_exported` |
 | Battery | `charged_total`, `discharged_total` | sensor | `openWB/bat/<id>/get/imported`, `openWB/bat/<id>/get/exported` |
 | Battery | `problem` | binary sensor | `openWB/bat/<id>/get/fault_state` |
+| Battery | `error_message` | sensor (diagnostic) | `openWB/bat/<id>/get/fault_str` |
 | Inverter | `power` | sensor | `openWB/pv/<id>/get/power` |
 | Inverter | `produced_today`, `produced_total` | sensor | `openWB/pv/<id>/get/daily_exported`, `openWB/pv/<id>/get/exported` |
 | Inverter | `produced_month`, `produced_year` | sensor, off | `openWB/pv/<id>/get/monthly_exported`, `openWB/pv/<id>/get/yearly_exported` |
 | Inverter | `problem` | binary sensor | `openWB/pv/<id>/get/fault_state` |
+| Inverter | `error_message` | sensor (diagnostic) | `openWB/pv/<id>/get/fault_str` |
 
 ### 7.7 Consumer and vehicle
 
 | Device | Key | Platform | Topic |
 |---|---|---|---|
 | Consumer | `power` | sensor | `openWB/consumer/<id>/get/power` |
+| Consumer | `power_l1..3`, `current_l1..3`, `voltage_l1..3` | sensor, off | `openWB/consumer/<id>/get/powers`, `openWB/consumer/<id>/get/currents`, `openWB/consumer/<id>/get/voltages` |
 | Consumer | `consumed_today`, `consumed_total` | sensor | `openWB/consumer/<id>/get/daily_imported`, `openWB/consumer/<id>/get/imported` |
+| Consumer | `exported_total` | sensor, off | `openWB/consumer/<id>/get/exported` |
+| Consumer | `active` | binary sensor | `openWB/consumer/<id>/get/charge_state`; true if a phase draws more than 0.15 A |
 | Consumer | `status` | sensor | `openWB/consumer/<id>/get/state_str` |
 | Consumer | `problem` | binary sensor | `openWB/consumer/<id>/get/fault_state` |
+| Consumer | `error_message` | sensor (diagnostic) | `openWB/consumer/<id>/get/fault_str` |
 | Vehicle | `soc`, `range` | sensor | `openWB/vehicle/<id>/get/soc`, `openWB/vehicle/<id>/get/range` |
+| Vehicle | `odometer` | sensor, off | `openWB/vehicle/<id>/get/odometer`; `null` for most vehicle modules |
 | Vehicle | `soc_updated` | sensor, off | `openWB/vehicle/<id>/get/soc_timestamp` |
 | Vehicle | `problem` | binary sensor | `openWB/vehicle/<id>/get/fault_state` |
+| Vehicle | `error_message` | sensor (diagnostic) | `openWB/vehicle/<id>/get/fault_str` |
 | Vehicle | `update_soc` | button | writes `true` to `openWB/set/vehicle/<id>/get/force_soc_update` |
 | Vehicle | `charge_template` | select | reads `openWB/vehicle/<id>/charge_template`, writes `openWB/set/vehicle/<id>/charge_template` |
 | Vehicle | `manual_soc` | number | writes `openWB/set/vehicle/<id>/soc_module/calculated_soc_state/manual_soc` |
@@ -467,6 +513,7 @@ connection is written. Only the names are kept of these topics.
 | `openWB/general/temporary_charge_templates_active` | See section 8 |
 | `openWB/vehicle/<id>/charge_template` | ID of the template that a vehicle uses, see section 8 |
 | `openWB/pv/config/configured`, `openWB/bat/config/configured` | Whether the totals exist |
+| `openWB/optional/ep/configured`, `openWB/optional/forecast/configured` | Whether the price and the forecasts exist |
 
 ### 7.9 Values
 
@@ -476,10 +523,25 @@ connection is written. Only the names are kept of these topics.
 - **Battery power:** positive is charging, according to openWB's source.
 - **`problem`:** on for a warning (1) and an error (2). The text comes from
   `get/fault_str` for every kind of element.
+- **`error_message`:** the same text as a state of its own, shortened to 255 characters, for
+  every kind of element. Without a problem it shows what openWB sends: "Kein Fehler.", or a remark
+  that is no problem. So only `problem` tells whether there is one.
 - **Vehicle SoC:** without a SoC module openWB sends 0 % without a time for the
   chargepoint's vehicle; that is "unknown". After three failed queries openWB
   itself reports 0 %, which cannot be told from a real value.
-- **Range:** always taken as km. openWB does not convert it if set to miles.
+- **Range, charged range and odometer:** always km. openWB's setting `general/range_unit` can be `km` or
+  `mi`, but openWB converts nothing: its vehicle modules deliver km, and the consumption is entered
+  per 100 km. The setting is only a label, so using it here would make the values wrong. It is not
+  read.
+- **Electricity price:** a JSON object from the beginning of each time slot (seconds since 1970) to
+  the price in €/Wh, `{}` if there is none. The length of a slot is not sent and depends on the
+  provider, usually 15 minutes or an hour. A slot lasts until the next one begins; the last one is
+  as long as the shortest one, or 15 minutes if no other is known. The entity changes by itself
+  when a slot begins, and is unknown if no slot covers this moment. openWB itself takes the first
+  entry, even if it begins later: when it has asked its provider in the middle of an hour, the
+  current one can be missing. We keep that slot from the message before.
+- **PV forecast:** in kWh, and 0 if openWB has no data yet. It is no meter, so it has no state
+  class.
 - Monthly and yearly PV yields are calculated by openWB from its own logs and
   need not match the meter's total.
 - Empty or missing values make the entity "unknown", never 0.
@@ -497,6 +559,7 @@ only:** nothing about them is ever written. Base `openWB/io/states/<id>/`.
 | `analog_input` | sensor | `get/analog_input` | one for each input, off |
 | `analog_output` | sensor | `get/analog_output` | one for each output, off |
 | `problem` | binary sensor | `openWB/io/states/<id>/get/fault_state` | |
+| `error_message` | sensor (diagnostic) | `openWB/io/states/<id>/get/fault_str` | |
 | `consumption_limited` | binary sensor | IO actions, see below | |
 | `consumption_limited_since` | sensor | IO actions, see below | |
 
@@ -658,8 +721,8 @@ remaining Gold documentation rules, then Platinum (strict typing is on from the
 first commit). `discovery` and `discovery-update-info` are met with DHCP (section 5.1),
 because openWB announces no service. An address is updated only under the conditions named there.
 
-Diagnostics remove host, credentials, serial number, MAC address, RFID tags and
-vehicle names.
+Diagnostics remove host, credentials, serial number, MAC and IP address, RFID tags and
+the names of vehicles and charge templates.
 
 They tell how many elements of each kind are added, declined and new, and which of the areas that matter to us are allowed (section 4), the MQTT
 version, the last ten failed commands (our own name of the command, reason and time)
@@ -759,7 +822,8 @@ message.
 **Only some topics leave the openWB.** openWB has an internal broker and
 forwards a fixed list to the outside
 (`data/config/mosquitto/local/openwb_local.conf`). `control_parameter/...` is
-not on it, although it is in the source, so it cannot be used. New topics must
+not on it, although it is in the source, so it cannot be used. That includes the
+reason for a power limit (`control_parameter/limit`). New topics must
 be checked against that list.
 
 Batteries and consumers are tested with the simulated openWB only.

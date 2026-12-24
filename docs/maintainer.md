@@ -66,7 +66,7 @@ switched on again, and started by hand, under *Actions*.
 
 ## Releasing a version
 
-Steps 1 to 4 are done on a branch, such as `release/2.4.0-alpha.2`.
+Steps 1 to 4 are done on a branch, such as `release/2.4.0-beta.1`.
 
 1. The version is `<openWB major>.<openWB minor>.<ours>`. Set it in
    `custom_components/openwb2/manifest.json`; between releases it ends with `-dev`. Test versions are called

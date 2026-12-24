@@ -21,6 +21,9 @@ BATTERY_MODES = ("ev_mode", "bat_mode", "min_soc_bat_mode")
 LOWEST_GRID_POWER = 1000
 HIGHEST_GRID_POWER = 1_000_000
 
+# openWB has no upper limit for the power that is reserved for the battery.
+HIGHEST_RESERVED_POWER = 100_000
+
 
 class ForbiddenCommandError(ValueError):
     """Something tried to send what this integration must never send."""
@@ -169,6 +172,18 @@ COMMANDS = (
         "set/general/chargemode_config/bat/max_soc",
         Role.BATTERY,
         _whole(0, 100),
+    ),
+    Command(
+        "battery_power_reserve",
+        "set/general/chargemode_config/bat/power_reserve",
+        Role.BATTERY,
+        _whole(0, HIGHEST_RESERVED_POWER),
+    ),
+    Command(
+        "battery_power_reserve_active",
+        "set/general/chargemode_config/bat/power_reserve_active",
+        Role.BATTERY,
+        _boolean,
     ),
     Command(
         "max_total_power",

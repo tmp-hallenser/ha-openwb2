@@ -50,7 +50,7 @@ If something is missing, look into [Troubleshooting](#troubleshooting).
 
 ## What it does
 
-- Shows power, energy, state of charge and status of openWB, its chargepoints,
+- Shows power, energy, costs, state of charge and status of openWB, its chargepoints,
   counters, batteries, inverters, consumers and vehicles, each as a device. The inputs and outputs
   of I/O devices such as the Dimm- & Control-Kit are shown too.
 - Controls the charge mode with its currents, phases and limits, the lock, the
@@ -144,13 +144,15 @@ of using your own or `admin`:
 | Totals of all inverters | Daten: Wechselrichter Summendaten lesen | `inverter-sum-access` |
 | Totals of all batteries | Daten: Speicher Summendaten lesen | `bat-sum-access` |
 | Home consumption | Daten: Hausverbrauch lesen | `home-consumption-access` |
+| Current electricity price | Daten: Strompreise lesen | `electricity-price-access` |
 
 Add these only if you need them, because they allow more than this integration does:
 
 | For | Role in openWB's interface | Internal name |
 |---|---|---|
 | Changing the maximum grid power | Einstellungen: Konfiguration - Lastmanagement | `load-management-configuration-access` |
-| Changing battery priority and battery limits | Einstellungen: Ladeeinstellungen - Speichersteuerung | `active-bat-control-configuration-access` |
+| Changing battery priority, battery limits and the reserved charging power | Einstellungen: Ladeeinstellungen - Speichersteuerung | `active-bat-control-configuration-access` |
+| PV forecast | Einstellungen: Konfiguration - PV-Prognose | `forecast-configuration-access` |
 | Searching for updates of openWB | Einstellungen: System - Support | `support-access` |
 | Searching for updates and installing them | Einstellungen: System - System | `system-configuration-access` |
 | The charge template of a vehicle (*Ladeprofil*) | Einstellungen: Konfiguration - Fahrzeuge | `vehicle-configuration-access` |
@@ -248,6 +250,7 @@ topic system/version in 1 home/openWB/ openWB/
 topic system/time in 1 home/openWB/ openWB/
 topic system/serial_number in 1 home/openWB/ openWB/
 topic system/mac_address in 1 home/openWB/ openWB/
+topic system/ip_address in 1 home/openWB/ openWB/
 topic system/security/user_management_active in 1 home/openWB/ openWB/
 topic system/current_branch in 1 home/openWB/ openWB/
 topic system/current_commit in 1 home/openWB/ openWB/
@@ -259,6 +262,10 @@ topic system/boot_done in 1 home/openWB/ openWB/
 topic system/device/+/component/+/config in 1 home/openWB/ openWB/
 topic general/temporary_charge_templates_active in 1 home/openWB/ openWB/
 topic general/chargemode_config/bat/+ in 1 home/openWB/ openWB/
+topic optional/ep/configured in 1 home/openWB/ openWB/
+topic optional/ep/get/prices in 1 home/openWB/ openWB/
+topic optional/forecast/configured in 1 home/openWB/ openWB/
+topic optional/forecast/get/+ in 1 home/openWB/ openWB/
 topic counter/get/hierarchy in 1 home/openWB/ openWB/
 topic counter/set/home_consumption in 1 home/openWB/ openWB/
 topic counter/set/daily_yield_home_consumption in 1 home/openWB/ openWB/
@@ -338,6 +345,8 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Speicher-Vorrang | Battery priority | select | yes | Who gets surplus first: vehicles, battery, or battery up to the minimum |
 | Minimaler Ladestand Speicher | Battery minimum state of charge | number | no | 0 to 100 % |
 | Maximaler Ladestand Speicher | Battery maximum state of charge | number | no | 0 to 100 % |
+| Reservierte Ladeleistung Speicher | Battery reserved charging power | number | no | 0 to 100000 W. See [below](#reserved-charging-power-of-the-battery) when it has an effect |
+| Ladeleistung für Speicher reservieren | Reserve charging power for the battery | switch | no | Turns the reserved charging power on |
 | Software | Software | update | yes | [Updates of openWB](#updates-of-openwb) |
 | Automatisch nach Updates suchen | Search for updates automatically | switch | yes | Once a day |
 | Jetzt nach Updates suchen | Check for updates now | button | yes |  |
@@ -347,9 +356,17 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Geladen gesamt | Charged total | sensor | yes |  |
 | PV-Leistung | PV power | sensor | yes | Positive while producing. Only if there is PV |
 | PV-Ertrag heute | PV yield today | sensor | yes | Only if there is PV |
+| PV-Ertrag diesen Monat | PV yield this month | sensor | no | Only if there is PV |
+| PV-Ertrag dieses Jahr | PV yield this year | sensor | no | Only if there is PV |
 | PV-Ertrag gesamt | PV yield total | sensor | yes | Only if there is PV |
 | Speicherleistung | Battery power | sensor | yes | Positive while charging. Only if there is a battery |
 | Ladestand Speicher | Battery state of charge | sensor | yes | Only if there is a battery |
+| PV-Prognose heute | PV forecast today | sensor | yes | Only if a forecast is set up in openWB. Needs a [role](#a-user-for-home-assistant) of its own |
+| PV-Prognose morgen | PV forecast tomorrow | sensor | yes | Only if a forecast is set up in openWB |
+| Speicher geladen heute | Battery charged today | sensor | yes | Only if there is a battery |
+| Speicher entladen heute | Battery discharged today | sensor | yes | Only if there is a battery |
+| Aktueller Strompreis | Current electricity price | sensor | yes | EUR/kWh. Only if a flexible tariff or grid fee is set up in openWB. [More](#current-electricity-price) |
+| IP-Adresse | IP address | sensor | yes | Of the openWB, as it reports it itself |
 
 ### Chargepoint (Ladepunkt)
 
@@ -393,18 +410,30 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Spannung L1, L2, L3 | Voltage L1, L2, L3 | sensor | no |  |
 | Geladen heute | Charged today | sensor | yes |  |
 | Geladen gesamt | Charged total | sensor | yes |  |
+| Entladen heute | Discharged today | sensor | no | For bidirectional charging |
 | Entladen gesamt | Discharged total | sensor | no | For bidirectional charging |
 | Geladen seit Anstecken | Charged since plugged in | sensor | yes |  |
-| Geladene Reichweite | Range charged | sensor | no | Calculated by openWB |
+| Geladene Reichweite | Range charged | sensor | yes | Calculated by openWB. Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Ladekosten | Charging costs | sensor | yes | In euro. Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Ladezeit | Charging time | sensor | yes | Without pauses. Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Geladen aus Netz | Charged from grid | sensor | yes | Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Geladen aus PV | Charged from PV | sensor | yes | Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Geladen aus Speicher | Charged from battery | sensor | yes | Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Geladen aus anderen Ladepunkten | Charged from other chargepoints | sensor | yes | From vehicles that discharge there. Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Ladestand bei Ladebeginn | State of charge at start | sensor | no | Unknown for a vehicle without a SoC module. Since plugging in or [the last change of the charge mode](#values-of-one-charge) |
+| Frequenz | Frequency | sensor | no |  |
 | Genutzte Phasen | Phases in use | sensor | yes | Most chargepoints keep the last number while idle |
 | Sollstrom | Target current | sensor | yes | What openWB allows the vehicle to draw |
 | Status | Status | sensor | yes | openWB's own text, always German |
 | Aktiver Lademodus | Active charge mode | sensor | yes | What openWB is doing now, also time charging |
+| Zugeordnetes Fahrzeug | Assigned vehicle | sensor | yes | The name only, for dashboards. Change it with *Fahrzeug* (vehicle) |
+| Aktives Ladeprofil | Active charge template | sensor | no | Name of the template in use. Normally the one that is selected as *Ladeprofil* of the vehicle |
 | Ladestand Fahrzeug | Vehicle state of charge | sensor | yes | Of the vehicle assigned to this chargepoint |
 | RFID-Tag | RFID tag | sensor | no | Personal data |
 | Angesteckt | Plugged in | binary sensor | yes |  |
 | Lädt | Charging | binary sensor | yes |  |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 ### Counter (Zähler)
 
@@ -421,6 +450,7 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Bezug gesamt | Imported total | sensor | yes |  |
 | Einspeisung gesamt | Exported total | sensor | yes |  |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 ### Battery (Speicher)
 
@@ -433,6 +463,7 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Geladen gesamt | Charged total | sensor | yes |  |
 | Entladen gesamt | Discharged total | sensor | yes |  |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 ### Inverter (Wechselrichter)
 
@@ -444,6 +475,7 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Ertrag dieses Jahr | Yield this year | sensor | no |  |
 | Ertrag gesamt | Yield total | sensor | yes |  |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 ### Consumer (Verbraucher)
 
@@ -452,8 +484,14 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Leistung | Power | sensor | yes |  |
 | Verbrauch heute | Consumed today | sensor | yes |  |
 | Verbrauch gesamt | Consumed total | sensor | yes |  |
+| Einspeisung gesamt | Exported total | sensor | no | Energy that the consumer fed back |
+| Leistung L1, L2, L3 | Power L1, L2, L3 | sensor | no |  |
+| Strom L1, L2, L3 | Current L1, L2, L3 | sensor | no |  |
+| Spannung L1, L2, L3 | Voltage L1, L2, L3 | sensor | no |  |
+| Aktiv | Active | binary sensor | yes | On while openWB measures a current |
 | Status | Status | sensor | yes | openWB's own text, always German |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 ### Vehicle (Fahrzeug)
 
@@ -464,8 +502,10 @@ when the connection is lost or openWB has been silent for 60 seconds.
 | Ladestand abfragen | Update state of charge | button | yes | Needs full access in openWB, see [rights](#a-user-for-home-assistant) |
 | Ladestand | State of charge | sensor | yes |  |
 | Reichweite | Range | sensor | yes |  |
+| Kilometerstand | Odometer | sensor | no | Many vehicles do not send it; then it is unknown |
 | Ladestand aktualisiert | State of charge updated | sensor | no | When openWB last got a value |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 ### I/O device (Ein-/Ausgänge)
 
@@ -481,12 +521,39 @@ integration never switches an output.
 | Verbrauch begrenzt | Consumption limited | binary sensor | yes | Only if openWB has an IO action for it, see below |
 | Verbrauch begrenzt seit | Consumption limited since | sensor | yes | Only if openWB has an IO action for it |
 | Problem | Problem | binary sensor | yes | Attribute "message" has openWB's text, in German |
+| Fehlermeldung | Error message | sensor | yes | The same text on its own. [Without a problem](#problems-and-their-messages): "Kein Fehler." or a remark |
 
 *Verbrauch begrenzt* (consumption limited) is on while openWB limits its chargepoints and other
 consumers because of a signal at this device. That covers the IO actions (*IO-Aktionen*) *Dimmen per
 EMS*, *Dimmen per Direktsteuerung* and *RSE-Kontakt*. openWB also limits as a precaution if the
 device has a fault. The state is *unknown* until this happened for the first time. The stepwise
 limit of PV systems (*Stufenweise Steuerung von EZA*) is not shown.
+
+### Values of one charge
+
+Costs, time, range and energy by source of a chargepoint belong to the present entry in openWB's
+charge log (*Ladelog*). They
+
+- begin at 0 when the vehicle is unplugged, and also **when the charge mode changes during a
+  charge**, because openWB begins a new entry then,
+- stay when charging ends, so you can read them until the vehicle is unplugged.
+
+openWB calculates costs and energy by source only every five minutes. *Geladen seit Anstecken*
+(charged since plugged in) goes on after a change of the charge mode, so it can be higher than the sum
+of the sources. The costs depend on the prices that are set in openWB.
+
+### Current electricity price
+
+openWB sends the prices of the next hours. The entity changes by itself when the next time slot
+begins, and is *unknown* if openWB has no price for this moment. You can use it in the Energy
+dashboard as the current price of the grid consumption, if the currency of Home Assistant is euro.
+It is the price that openWB itself calculates with; what it includes depends on your settings there.
+
+### Problems and their messages
+
+*Problem* tells whether something is wrong. *Fehlermeldung* (error message) always has a text:
+without a problem openWB sends "Kein Fehler." or a remark. So use *Problem* as a trigger in
+automations, and the message only as a text. Long messages are cut after 255 characters.
 
 ## Changing settings
 
@@ -521,6 +588,14 @@ temporary changes made there are lost.
 
 openWB takes up to a minute for that. Other changes at these chargepoints wait for the new
 template. After 20 seconds they fail, so that they do not end up in the old one.
+
+### Reserved charging power of the battery
+
+These two entities have an effect **only if** *Speicher-Vorrang* (battery priority) is set to
+*Speicher zuerst bis zum minimalen Ladestand* (battery first up to the minimum state of charge;
+*Nach SoC des Speichers* in openWB) and the battery is below that minimum. Then the battery normally gets all of the surplus. With the reserve turned
+on, it gets only the reserved power, and the vehicles get the rest. Do not set more than the
+battery can take.
 
 ### Maximum grid power
 
@@ -699,7 +774,11 @@ actions:
   Home Assistant need the same time zone.
 - After three failed attempts to ask a car, openWB reports a state of charge of 0 %. That
   cannot be told from a real 0 %.
-- The range is always taken as kilometres.
+- Range and odometer are in kilometres, also if openWB is set to miles: openWB only changes the
+  label then, not the number. For miles, choose the unit in the settings of the entity in Home
+  Assistant.
+- Costs are always in euro, because openWB calculates in euro.
+- openWB does not send the reason why it limits a chargepoint. *Status* often says it.
 - Monthly and yearly PV yields come from openWB's own logs and need not match the total.
 - Some totals are calculated by openWB and can go back a little. Home Assistant can then
   write a warning into its log that the state "is not strictly increasing". The statistics stay
@@ -715,13 +794,14 @@ actions:
 The integration is made for **openWB 2.4.0**.
 
 - **On a real openWB 2.4.0:** the values were compared, except those of batteries, consumers and
-  I/O devices. Of the controls, three were changed, confirmed by openWB and put back: the charge
-  mode, the current of a charge mode that was not in use, and the departure of a target charging plan
+  I/O devices. Of those that are new in 2.4.0-alpha.3, only type and size were checked. Of
+  the controls, three were changed, confirmed by openWB and put back: the charge mode, the current of a charge mode that was not in use, and the departure of a target charging plan
   that was not active. openWB also answered to one search for updates, and the check behind the
   discovery recognised it.
 - **Only with a simulated openWB:** all other controls, *Ladeprofil* (charge template) of a
-  vehicle, installing updates of openWB, the messages about missing roles, and the values of batteries,
-  consumers and I/O devices.
+  vehicle, the reserved charging power of the battery, installing updates of openWB, the messages
+  about missing roles, the values of batteries, consumers and I/O devices, the electricity price, the PV
+  forecast, the odometer and the state of charge at start.
 
 ## Troubleshooting
 
@@ -789,10 +869,11 @@ is an openWB. To look for updates, openWB itself asks GitHub.
 
 The diagnostics (menu of the integration > *Download diagnostics*) are made for posting in
 public. They **do not contain** address, login, certificate, serial number, MAC address, RFID
-tags, texts from openWB, names of devices and vehicles, or your departure time. They
+tags, IP address of the openWB, texts from openWB, names of devices, vehicles and charge templates,
+or your departure time. They
 **contain** the version, the kinds and IDs of the devices, how many you added, left out or have
 not decided about, the current numbers, such as
-power, energy and state of charge, which areas of openWB's settings the user may use, the last
+power, energy, costs, odometer and state of charge, which areas of openWB's settings the user may use, the last
 ten failed changes (what kind, why and when, but not the value), and how the last search for
 updates and the last installation went. Home Assistant adds its own version and a list of your
 custom integrations. Have a look at the file before you post it.

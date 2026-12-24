@@ -71,7 +71,7 @@ async def test_other_devices(
     ids = [
         s.entity_id for s in hass.states.async_all() if "later_device" in s.entity_id
     ]
-    assert len(ids) == 2  # AO1 and the problem
+    assert len(ids) == 3  # AO1, the problem and its message
 
 
 @pytest.mark.parametrize("payload", ["", "null", "no JSON", "[]", "5"])
@@ -261,6 +261,7 @@ async def test_removed_while_not_running(
     assert left == {
         "digital_input_DI1",
         "problem",
+        "error_message",
         "consumption_limited",
         "consumption_limited_since",
     }

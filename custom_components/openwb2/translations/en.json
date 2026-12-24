@@ -202,6 +202,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "active": {
+        "name": "Active"
+      },
       "charging": {
         "name": "Charging"
       },
@@ -255,6 +258,9 @@
       },
       "battery_min_soc": {
         "name": "Battery minimum state of charge"
+      },
+      "battery_power_reserve": {
+        "name": "Battery reserved charging power"
       },
       "eco_current": {
         "name": "Eco charging current"
@@ -469,11 +475,32 @@
       "analog_output": {
         "name": "Analog output {pin}"
       },
+      "battery_charged_today": {
+        "name": "Battery charged today"
+      },
+      "battery_discharged_today": {
+        "name": "Battery discharged today"
+      },
       "battery_power_total": {
         "name": "Battery power"
       },
       "battery_soc_total": {
         "name": "Battery state of charge"
+      },
+      "charge_template_name": {
+        "name": "Active charge template"
+      },
+      "charged_from_battery": {
+        "name": "Charged from battery"
+      },
+      "charged_from_chargepoints": {
+        "name": "Charged from other chargepoints"
+      },
+      "charged_from_grid": {
+        "name": "Charged from grid"
+      },
+      "charged_from_pv": {
+        "name": "Charged from PV"
       },
       "charged_since_plugged": {
         "name": "Charged since plugged in"
@@ -484,11 +511,17 @@
       "charged_total": {
         "name": "Charged total"
       },
+      "charging_costs": {
+        "name": "Charging costs"
+      },
       "charging_power": {
         "name": "Charging power"
       },
       "charging_power_total": {
         "name": "Total charging power"
+      },
+      "charging_time": {
+        "name": "Charging time"
       },
       "consumed_today": {
         "name": "Consumed today"
@@ -514,6 +547,12 @@
       "discharged_total": {
         "name": "Discharged total"
       },
+      "electricity_price": {
+        "name": "Current electricity price"
+      },
+      "error_message": {
+        "name": "Error message"
+      },
       "exported_today": {
         "name": "Exported today"
       },
@@ -534,6 +573,12 @@
       },
       "imported_total": {
         "name": "Imported total"
+      },
+      "ip_address": {
+        "name": "IP address"
+      },
+      "odometer": {
+        "name": "Odometer"
       },
       "phases_in_use": {
         "name": "Phases in use"
@@ -562,6 +607,15 @@
       "produced_year": {
         "name": "Yield this year"
       },
+      "pv_forecast_today": {
+        "name": "PV forecast today"
+      },
+      "pv_forecast_tomorrow": {
+        "name": "PV forecast tomorrow"
+      },
+      "pv_month": {
+        "name": "PV yield this month"
+      },
       "pv_power_total": {
         "name": "PV power"
       },
@@ -570,6 +624,9 @@
       },
       "pv_total": {
         "name": "PV yield total"
+      },
+      "pv_year": {
+        "name": "PV yield this year"
       },
       "range": {
         "name": "Range"
@@ -583,6 +640,9 @@
       "soc": {
         "name": "State of charge"
       },
+      "soc_at_start": {
+        "name": "State of charge at start"
+      },
       "soc_updated": {
         "name": "State of charge updated"
       },
@@ -591,6 +651,9 @@
       },
       "target_current": {
         "name": "Target current"
+      },
+      "vehicle_name": {
+        "name": "Assigned vehicle"
       },
       "vehicle_soc": {
         "name": "Vehicle state of charge"
@@ -619,6 +682,9 @@
       },
       "search_updates": {
         "name": "Search for updates automatically"
+      },
+      "battery_power_reserve_active": {
+        "name": "Reserve charging power for the battery"
       }
     },
     "update": {

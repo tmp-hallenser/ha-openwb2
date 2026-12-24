@@ -57,6 +57,8 @@ def _has_manual_soc(payload: str, _element: Element | None) -> bool | None:
 
 PV_CONFIGURED = Condition(topic="pv/config/configured", met=_is_true)
 BATTERY_CONFIGURED = Condition(topic="bat/config/configured", met=_is_true)
+PRICES_CONFIGURED = Condition(topic="optional/ep/configured", met=_is_true)
+FORECAST_CONFIGURED = Condition(topic="optional/forecast/configured", met=_is_true)
 GRID_METER = Condition(topic=TOPIC_HIERARCHY, met=_is_grid_meter)
 MANUAL_SOC = Condition(topic="{element}/soc_module/config", met=_has_manual_soc)
 
